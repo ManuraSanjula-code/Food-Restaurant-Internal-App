@@ -1,0 +1,334 @@
+extends ../layout
+
+block content
+    .container-fluid
+        .row
+            .col-md-12
+                .d-flex.justify-content-between.align-items-center.mb-4
+                    h2
+                        i.fas.fa-list.me-2
+                        | Order Management
+                    a.btn.btn-secondary(href='/') Back to Home
+
+                .card.mb-4
+                    .card-body
+                        .row
+                            .col-md-4
+                                label.form-label Status Filter:
+                                select#statusFilter.form-select(onchange="applyFilters()")
+                                    each status in statuses
+                                        option(value=status, selected=status === currentStatus)= status.charAt(0).toUpperCase() + status.slice(1)
+                            .col-md-3
+                                label.form-label Page Size:
+                                select#pageSizeFilter.form-select(onchange="applyFilters()")
+                                    option(value="10", selected=pagination.limit === 10) 10 per page
+                                    option(value="20", selected=pagination.limit === 20) 20 per page
+                                    option(value="50", selected=pagination.limit === 50) 50 per page
+                                    option(value="100", selected=pagination.limit === 100) 100 per page
+                            .col-md-5.d-flex.align-items-end.justify-content-end
+                                .d-flex.gap-3.align-items-center
+                                    span.badge.bg-info= `Total: ${pagination.totalOrders} orders`
+                                    span.text-muted= `Page ${pagination.currentPage} of ${pagination.totalPages}`
+                                    if pagination.totalOrders > 0
+                                        span.text-muted= `Showing ${((pagination.currentPage - 1) * pagination.limit) + 1}-${Math.min(pagination.currentPage * pagination.limit, pagination.totalOrders)} of ${pagination.totalOrders}`
+
+                if pagination.totalPages > 1
+                    .card.mb-3
+                        .card-body.py-2
+                            .d-flex.justify-content-between.align-items-center
+                                .pagination-info
+                                    small.text-muted Jump to page:
+                                    input#pageJump.form-control.form-control-sm.d-inline-block.ms-2(
+                                        type="number"
+                                        min="1"
+                                        max=pagination.totalPages
+                                        value=pagination.currentPage
+                                        style="width: 80px"
+                                        onchange="jumpToPage(this.value)"
+                                    )
+                                .pagination-nav
+                                    .btn-group(role="group")
+                                        if pagination.hasPrev
+                                            a.btn.btn-sm.btn-outline-primary(href=`?page=1&status=${currentStatus}&limit=${pagination.limit}`)
+                                                i.fas.fa-angle-double-left
+                                                |  First
+                                            a.btn.btn-sm.btn-outline-primary(href=`?page=${pagination.currentPage - 1}&status=${currentStatus}&limit=${pagination.limit}`)
+                                                i.fas.fa-angle-left
+                                                |  Previous
+                                        else
+                                            button.btn.btn-sm.btn-outline-secondary(disabled)
+                                                i.fas.fa-angle-double-left
+                                                |  First
+                                            button.btn.btn-sm.btn-outline-secondary(disabled)
+                                                i.fas.fa-angle-left
+                                                |  Previous
+
+                                        span.btn.btn-sm.btn-light.disabled= `${pagination.currentPage} / ${pagination.totalPages}`
+
+                                        if pagination.hasNext
+                                            a.btn.btn-sm.btn-outline-primary(href=`?page=${pagination.currentPage + 1}&status=${currentStatus}&limit=${pagination.limit}`)
+                                                | Next
+                                                i.fas.fa-angle-right
+                                            a.btn.btn-sm.btn-outline-primary(href=`?page=${pagination.totalPages}&status=${currentStatus}&limit=${pagination.limit}`)
+                                                | Last
+                                                i.fas.fa-angle-double-right
+                                        else
+                                            button.btn.btn-sm.btn-outline-secondary(disabled)
+                                                | Next
+                                                i.fas.fa-angle-right
+                                            button.btn.btn-sm.btn-outline-secondary(disabled)
+                                                | Last
+                                                i.fas.fa-angle-double-right
+
+                .card
+                    .card-body
+                        if orders && orders.length > 0
+                            .table-responsive
+                                table.table.table-striped.table-hover
+                                    thead.table-dark
+                                        tr
+                                            th Order ID
+                                            th Customer
+                                            th Items
+                                            th Amount
+                                            th Status
+                                            th Order Type
+                                            th Time
+                                            th Actions
+                                    tbody
+                                        each order in orders
+                                            tr
+                                                td
+                                                    strong= order.orderId
+                                                    if order.isFrequentCustomer
+                                                        br
+                                                        small.badge.bg-warning Frequent Customer
+                                                td
+                                                    div= order.customerName
+                                                    if order.customerPhone
+                                                        small.text-muted= order.customerPhone
+                                                td
+                                                    each item in order.items.slice(0, 2)
+                                                        div
+                                                            small= `${item.quantity}x ${item.name}`
+                                                    if order.items.length > 2
+                                                        small.text-muted= `+${order.items.length - 2} more items`
+                                                td
+                                                    div
+                                                        strong= `$${order.finalAmount.toFixed(2)}`
+                                                    small.text-muted= `Subtotal: $${order.totalAmount.toFixed(2)}`
+                                                td
+                                                    case order.status
+                                                        when 'pending'
+                                                            span.badge.bg-warning= order.status
+                                                        when 'preparing'
+                                                            span.badge.bg-info= order.status
+                                                        when 'ready'
+                                                            span.badge.bg-success= order.status
+                                                        when 'completed'
+                                                            span.badge.bg-secondary= order.status
+                                                        when 'cancelled'
+                                                            span.badge.bg-danger= order.status
+                                                        default
+                                                            span.badge.bg-light.text-dark= order.status
+                                                td
+                                                    if order.orderType
+                                                        br
+                                                        small= `Table ${order.orderType}`
+
+                                                    if order.tableNumber
+                                                        br
+                                                        small= `Table ${order.tableNumber}`
+                                                td
+                                                    div= order.orderTime.toLocaleString()
+                                                    if order.estimatedPrepTime
+                                                        small.text-muted= `Est: ${order.estimatedPrepTime}min`
+                                                td
+                                                    .btn-group-vertical(role="group")
+                                                        a.btn.btn-sm.btn-outline-primary(href=`/orders/edit/${order.orderId}`)
+                                                            i.fas.fa-edit
+                                                            |  Edit
+                                                        button.btn.btn-sm.btn-outline-info(onclick=`viewOrderDetails('${order.orderId}')`)
+                                                            i.fas.fa-eye
+                                                            |  View
+
+                            if pagination.totalPages > 1
+                                .d-flex.justify-content-between.align-items-center.mt-4
+                                    .pagination-info
+                                        small.text-muted
+                                            | Showing
+                                            strong= ((pagination.currentPage - 1) * pagination.limit) + 1
+                                            |  to
+                                            strong= Math.min(pagination.currentPage * pagination.limit, pagination.totalOrders)
+                                            |  of
+                                            strong= pagination.totalOrders
+                                            |  entries
+
+                                    nav(aria-label="Orders pagination")
+                                        ul.pagination.mb-0
+                                            if pagination.currentPage > 1
+                                                li.page-item
+                                                    a.page-link(href=`?page=1&status=${currentStatus}&limit=${pagination.limit}` title="First page")
+                                                        i.fas.fa-angle-double-left
+
+                                            if pagination.hasPrev
+                                                li.page-item
+                                                    a.page-link(href=`?page=${pagination.currentPage - 1}&status=${currentStatus}&limit=${pagination.limit}` title="Previous page")
+                                                        i.fas.fa-angle-left
+
+                                            - var startPage = Math.max(1, pagination.currentPage - 2)
+                                            - var endPage = Math.min(pagination.totalPages, pagination.currentPage + 2)
+
+                                            if startPage > 1
+                                                li.page-item
+                                                    a.page-link(href=`?page=1&status=${currentStatus}&limit=${pagination.limit}`) 1
+                                                if startPage > 2
+                                                    li.page-item.disabled
+                                                        span.page-link ...
+
+                                            - var page = startPage
+                                            while page <= endPage
+                                                li.page-item(class=page === pagination.currentPage ? 'active' : '')
+                                                    a.page-link(href=`?page=${page}&status=${currentStatus}&limit=${pagination.limit}`)= page
+                                                - page++
+
+                                            if endPage < pagination.totalPages
+                                                if endPage < pagination.totalPages - 1
+                                                    li.page-item.disabled
+                                                        span.page-link ...
+                                                li.page-item
+                                                    a.page-link(href=`?page=${pagination.totalPages}&status=${currentStatus}&limit=${pagination.limit}`)= pagination.totalPages
+
+                                            if pagination.hasNext
+                                                li.page-item
+                                                    a.page-link(href=`?page=${pagination.currentPage + 1}&status=${currentStatus}&limit=${pagination.limit}` title="Next page")
+                                                        i.fas.fa-angle-right
+
+                                            if pagination.currentPage < pagination.totalPages
+                                                li.page-item
+                                                    a.page-link(href=`?page=${pagination.totalPages}&status=${currentStatus}&limit=${pagination.limit}` title="Last page")
+                                                        i.fas.fa-angle-double-right
+
+                        else
+                            .text-center.py-5
+                                i.fas.fa-inbox.fa-3x.text-muted.mb-3
+                                h4.text-muted No orders found
+                                p.text-muted Try changing the status filter or check back later.
+
+    #orderDetailsModal.modal.fade(tabindex="-1")
+        .modal-dialog.modal-lg
+            .modal-content
+                .modal-header
+                    h5.modal-title Order Details
+                    button.btn-close(type="button", data-bs-dismiss="modal")
+                .modal-body
+                    #orderDetailsContent
+                        .text-center
+                            .spinner-border(role="status")
+                .modal-footer
+                    button.btn.btn-secondary(type="button", data-bs-dismiss="modal") Close
+
+    script.
+        function applyFilters() {
+            const status = document.getElementById('statusFilter').value;
+            const pageSize = document.getElementById('pageSizeFilter').value;
+            window.location.href = `?status=${status}&limit=${pageSize}&page=1`;
+        }
+
+        function jumpToPage(page) {
+            const status = document.getElementById('statusFilter').value;
+            const pageSize = document.getElementById('pageSizeFilter').value;
+            const pageNum = parseInt(page);
+
+            if (pageNum >= 1 && pageNum <= #{pagination.totalPages}) {
+                window.location.href = `?status=${status}&limit=${pageSize}&page=${pageNum}`;
+            } else {
+                document.getElementById('pageJump').value = #{pagination.currentPage};
+                alert('Please enter a valid page number between 1 and ' + #{pagination.totalPages});
+            }
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey) {
+                switch(e.key) {
+                    case 'ArrowLeft':
+                        e.preventDefault();
+                        if (#{pagination.hasPrev}) {
+                            const status = document.getElementById('statusFilter').value;
+                            const pageSize = document.getElementById('pageSizeFilter').value;
+                            window.location.href = `?page=${#{pagination.currentPage} - 1}&status=${status}&limit=${pageSize}`;
+                        }
+                        break;
+                    case 'ArrowRight':
+                        e.preventDefault();
+                        if (#{pagination.hasNext}) {
+                            const status = document.getElementById('statusFilter').value;
+                            const pageSize = document.getElementById('pageSizeFilter').value;
+                            window.location.href = `?page=${#{pagination.currentPage} + 1}&status=${status}&limit=${pageSize}`;
+                        }
+                        break;
+                }
+            }
+        });
+
+        async function viewOrderDetails(orderId) {
+            const modal = new bootstrap.Modal(document.getElementById('orderDetailsModal'));
+            const content = document.getElementById('orderDetailsContent');
+
+            try {
+                const response = await fetch(`/orders/${orderId}`);
+                const order = await response.json();
+
+                content.innerHTML = `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Customer Information</h6>
+                            <p><strong>Name:</strong> ${order.customerName}</p>
+                            <p><strong>Phone:</strong> ${order.customerPhone || 'N/A'}</p>
+                            <p><strong>Email:</strong> ${order.customerEmail || 'N/A'}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Order Information</h6>
+                            <p><strong>Order ID:</strong> ${order.orderId}</p>
+                            <p><strong>Status:</strong> <span class="badge bg-info">${order.status}</span></p>
+                            <p><strong>Type:</strong> ${order.orderType}</p>
+                            <p><strong>Payment:</strong> ${order.paymentMethod}</p>
+                        </div>
+                    </div>
+                    <hr>
+                    <h6>Order Items</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th>Quantity</th>
+                                    <th>Unit Price</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${order.items.map(item => `
+                                    <tr>
+                                        <td>${item.name}</td>
+                                        <td>${item.quantity}</td>
+                                        <td>$${item.unitPrice.toFixed(2)}</td>
+                                        <td>$${item.totalPrice.toFixed(2)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-end">
+                        <p><strong>Subtotal: $${order.totalAmount.toFixed(2)}</strong></p>
+                        <p><strong>Tax: $${order.tax.toFixed(2)}</strong></p>
+                        <p><strong>Total: $${order.finalAmount.toFixed(2)}</strong></p>
+                    </div>
+                `;
+
+                modal.show();
+            } catch (error) {
+                content.innerHTML = '<div class="alert alert-danger">Error loading order details</div>';
+                modal.show();
+            }
+        }

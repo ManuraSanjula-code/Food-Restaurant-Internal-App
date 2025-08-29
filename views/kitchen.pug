@@ -1,0 +1,289 @@
+extends layout
+
+block content
+    style.
+        .kitchen-display {
+            padding: 20px;
+            background-color: #f8f9fa;
+            min-height: 100vh;
+        }
+
+        .order-card {
+            margin-bottom: 10px;
+            border-left: 4px solid #6c757d;
+            transition: all 0.3s ease;
+        }
+
+        .order-card.priority-high {
+            border-left: 4px solid #dc3545;
+            background-color: #fff5f5;
+        }
+
+        .order-card.priority-normal {
+            border-left: 4px solid #ffc107;
+        }
+
+        .order-card.status-ready {
+            border-left: 4px solid #198754;
+        }
+
+        .status-buttons {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .status-buttons .btn {
+            flex: 1;
+            font-size: 0.8rem;
+            padding: 4px 8px;
+        }
+
+        .order-timer {
+            font-weight: bold;
+            color: #6c757d;
+        }
+
+        .order-timer.urgent {
+            color: #dc3545;
+        }
+
+        .connection-status {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            z-index: 1000;
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .connection-status.connected {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .refresh-controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+    .container-fluid.kitchen-display
+        h2.text-center.mb-4 Kitchen Display
+
+        .row
+            .col-md-4
+                .card
+                    .card-header.bg-danger.text-white
+                        h5.mb-0
+                            | Pending
+                            span.badge.bg-light.text-dark.ms-2#pendingCount 0
+                    .card-body.p-2#pendingOrders
+                        .text-center.text-muted
+                            p No pending orders
+
+            .col-md-4
+                .card
+                    .card-header.bg-warning.text-dark
+                        h5.mb-0
+                            | Preparing
+                            span.badge.bg-light.text-dark.ms-2#preparingCount 0
+                    .card-body.p-2#preparingOrders
+                        .text-center.text-muted
+                            p No orders being prepared
+
+            .col-md-4
+                .card
+                    .card-header.bg-success.text-white
+                        h5.mb-0
+                            | Ready
+                            span.badge.bg-light.text-dark.ms-2#readyCount 0
+                    .card-body.p-2#readyOrders
+                        .text-center.text-muted
+                            p No ready orders
+
+    .refresh-controls
+        button.btn.btn-primary.btn-sm#manualRefresh(onclick="loadKitchenOrders()")
+            | 🔄 Refresh
+        .mt-2
+            small.text-muted Last updated:
+                span#lastUpdate Never
+
+    script(src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js")
+
+    script.
+        let socket;
+        let isConnected = false;
+
+        function initializeSocket() {
+            try {
+                socket = io();
+
+                socket.on('connect', () => {
+                    isConnected = true;
+                    updateConnectionStatus(true);
+                });
+
+                socket.on('disconnect', () => {
+                    isConnected = false;
+                    updateConnectionStatus(false);
+                });
+
+                socket.on('newOrder', () => {
+                    loadKitchenOrders();
+                });
+
+                socket.on('orderUpdate', () => {
+                    loadKitchenOrders();
+                });
+
+            } catch (error) {
+                console.error('Socket error:', error);
+                isConnected = false;
+                updateConnectionStatus(false);
+            }
+        }
+
+        function updateConnectionStatus(connected) {
+            const statusElement = document.getElementById('connectionStatus');
+            if (connected) {
+                statusElement.textContent = '🟢 Connected';
+                statusElement.classList.add('connected');
+            } else {
+                statusElement.textContent = '🔴 Disconnected';
+                statusElement.classList.remove('connected');
+            }
+        }
+
+        async function loadKitchenOrders() {
+            try {
+                const response = await fetch('/orders');
+                if (!response.ok) throw new Error('Failed to fetch orders');
+
+                const data = await response.json();
+                const orders = data.orders || data;
+
+                // Filter for today's orders only
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const todayOrders = orders.filter(order => {
+                    const orderDate = new Date(order.orderTime);
+                    return orderDate >= today;
+                });
+
+                displayKitchenOrders(todayOrders);
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+
+            } catch (error) {
+                console.error('Error loading orders:', error);
+            }
+        }
+
+        function displayKitchenOrders(orders) {
+            const pending = orders.filter(o => o.status === 'pending');
+            const preparing = orders.filter(o => o.status === 'preparing');
+            const ready = orders.filter(o => o.status === 'ready');
+
+            document.getElementById('pendingCount').textContent = pending.length;
+            document.getElementById('preparingCount').textContent = preparing.length;
+            document.getElementById('readyCount').textContent = ready.length;
+
+            displayOrderSection('pendingOrders', pending, 'pending');
+            displayOrderSection('preparingOrders', preparing, 'preparing');
+            displayOrderSection('readyOrders', ready, 'ready');
+        }
+
+        function displayOrderSection(containerId, orders, status) {
+            const container = document.getElementById(containerId);
+
+            if (orders.length === 0) {
+                container.innerHTML = '<div class="text-center text-muted p-2">No orders</div>';
+                return;
+            }
+
+            container.innerHTML = orders.map(order => createOrderCardHTML(order, status)).join('');
+        }
+
+        function createOrderCardHTML(order, currentStatus) {
+            const orderTime = new Date(order.orderTime);
+            const now = new Date();
+            const elapsedMinutes = Math.floor((now - orderTime) / (1000 * 60));
+            const timeClass = elapsedMinutes > 30 ? 'urgent' : '';
+
+            const cardClass = order.priority === 'immediate' ? 'priority-high' :
+                currentStatus === 'ready' ? 'status-ready' : 'priority-normal';
+
+            return `
+                <div class="card order-card ${cardClass} mb-2">
+                    <div class="card-body p-2">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <h6 class="card-title mb-1">#${order.orderId}</h6>
+                            <small class="order-timer ${timeClass}">${elapsedMinutes}m</small>
+                        </div>
+
+                        <p class="mb-1"><strong>${order.customerName}</strong></p>
+
+                        <div class="mb-1">
+                            ${order.items.map(item => `
+                                <div class="d-flex justify-content-between">
+                                    <span>${item.quantity}× ${item.name}</span>
+                                    <small>${item.category}</small>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        ${createStatusButtonsHTML(order.orderId, currentStatus)}
+                    </div>
+                </div>
+            `;
+        }
+
+        function createStatusButtonsHTML(orderId, currentStatus) {
+            const statuses = [
+                {id: 'pending', label: '⏳ Pending', class: 'btn-outline-danger'},
+                {id: 'preparing', label: '🔥 Preparing', class: 'btn-outline-warning'},
+                {id: 'ready', label: '✅ Ready', class: 'btn-outline-success'}
+            ];
+
+            return `
+                <div class="status-buttons">
+                    ${statuses.map(status => {
+                const isActive = status.id === currentStatus;
+                return `
+                            <button class="btn ${isActive ? status.class.replace('outline-', '') : status.class} btn-sm"
+                                onclick="updateOrderStatus('${orderId}', '${status.id}')"
+                                ${isActive ? 'disabled' : ''}>
+                                ${status.label}
+                            </button>
+                        `;
+            }).join('')}
+                </div>
+            `;
+        }
+
+        async function updateOrderStatus(orderId, status) {
+            try {
+                const response = await fetch(`/orders/${orderId}/status`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({status, completedBy: 'Kitchen'})
+                });
+
+                if (response.ok) {
+                    loadKitchenOrders();
+                }
+            } catch (error) {
+                console.error('Error updating status:', error);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeSocket();
+            loadKitchenOrders();
+
+            setInterval(loadKitchenOrders, 30000);
+        });

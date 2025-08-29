@@ -1,0 +1,53 @@
+doctype html
+html
+  head
+    title= title
+    meta(charset='utf-8')
+    meta(name='viewport', content='width=device-width, initial-scale=1')
+    link(href='https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css', rel='stylesheet')
+    link(href='https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css', rel='stylesheet')
+    style.
+      .order-card { transition: all 0.3s ease; border-left: 5px solid #dc3545; }
+      .order-card.preparing { border-left-color: #ffc107; }
+      .order-card.ready { border-left-color: #28a745; }
+      .order-card.cancelled { border-left-color: #6c757d; background-color: #f8f9fa; }
+      .priority-immediate { box-shadow: 0 0 10px rgba(255, 193, 7, 0.8); }
+      .frequent-customer { background: linear-gradient(45deg, #fff3cd 0%, #ffffff 100%); }
+      .monitor-display { font-size: 1.2em; padding: 20px; }
+      .kitchen-display { background: #f8f9fa; min-height: 100vh; }
+      .status-pending { background-color: #dc3545; color: white; }
+      .status-preparing { background-color: #ffc107; color: black; }
+      .status-ready { background-color: #28a745; color: white; }
+      .status-cancelled { background-color: #6c757d; color: white; }
+      .product-card { transition: all 0.2s ease; cursor: pointer; }
+      .product-card:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.15); }
+      .product-card.selected { border: 2px solid #007bff; background-color: #e3f2fd; }
+      .cart-item { background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+      .quantity-control { display: flex; align-items: center; gap: 10px; }
+      .quantity-btn { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; }
+
+  body
+    nav.navbar.navbar-expand-lg.navbar-dark.bg-dark
+      .container-fluid
+        a.navbar-brand(href='/')
+          i.fas.fa-utensils.me-2
+          | Restaurant System
+        .navbar-nav
+          a.nav-link(href='/front-desk')
+            i.fas.fa-cash-register.me-1
+            | Front Desk
+          a.nav-link(href='/kitchen')
+            i.fas.fa-fire.me-1
+            | Kitchen
+          a.nav-link(href='/products')
+            i.fas.fa-box.me-1
+            | Products
+          a.nav-link(href='/monitors')
+            i.fas.fa-tv.me-1
+            | Monitors
+
+    .container-fluid.mt-4
+      block content
+
+    script(src='https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js')
+    script(src='/socket.io/socket.io.js')

@@ -1,0 +1,509 @@
+extends layout
+
+block content
+    .row
+        .col-md-8
+            .d-flex.justify-content-between.align-items-center.mb-4
+                h2 Product Management
+                button.btn.btn-primary#addProductBtn(data-bs-toggle='modal', data-bs-target='#productModal')
+                    i.fas.fa-plus.me-2
+                    | Add New Product
+
+            .row.mb-3
+                .col-md-4
+                    select#categoryFilter.form-select
+                        option(value='') All Categories
+                        option(value='main') Main Course
+                        option(value='drinks') Drinks
+                        option(value='desserts') Desserts
+                        option(value='sides') Sides
+                        option(value='appetizers') Appetizers
+                        option(value='combos') Combos
+                .col-md-4
+                    select#availabilityFilter.form-select
+                        option(value='') All Status
+                        option(value='true') Available
+                        option(value='false') Unavailable
+                .col-md-4
+                    .input-group
+                        input#searchProducts.form-control(type='text', placeholder='Search products...')
+                        span.input-group-text
+                            i.fas.fa-search
+
+            #productsContainer
+
+            #paginationContainer.d-flex.justify-content-center.mt-4
+
+        .col-md-4
+            .card
+                .card-header
+                    h5 Quick Stats
+                .card-body
+                    .row.text-center
+                        .col-6
+                            h4#totalProducts 0
+                            small.text-muted Total Products
+                        .col-6
+                            h4#activeProducts 0
+                            small.text-muted Active
+                    hr
+                    .row.text-center.mt-3
+                        .col-12
+                            h6 By Category
+                            #categoryStats
+
+    .modal.fade#productModal(tabindex='-1')
+        .modal-dialog.modal-lg
+            .modal-content
+                .modal-header
+                    h5.modal-title#productModalTitle Add Product
+                    button.btn-close(type='button', data-bs-dismiss='modal')
+                .modal-body
+                    form#productForm
+                        input#productId(type='hidden')
+                        .row
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Product Name *
+                                    input#productName.form-control(type='text', required)
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Category *
+                                    select#productCategory.form-select(required)
+                                        option(value='') Select Category
+                                        option(value='main') Main Course
+                                        option(value='drinks') Drinks
+                                        option(value='desserts') Desserts
+                                        option(value='sides') Sides
+                                        option(value='appetizers') Appetizers
+                                        option(value='combos') Combos
+
+                        .row
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Price ($) *
+                                    input#productPrice.form-control(type='number', step='0.01', min='0', required)
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Preparation Time (minutes)
+                                    input#prepTime.form-control(type='number', min='1', value='10')
+
+                        .mb-3
+                            label.form-label Description
+                            textarea#productDescription.form-control(rows='3')
+
+                        .row
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Image URL
+                                    input#imageUrl.form-control(type='url')
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Calories
+                                    input#calories.form-control(type='number', min='0')
+
+                        .mb-3
+                            label.form-label Ingredients (comma separated)
+                            input#ingredients.form-control(type='text', placeholder='chicken, herbs, spices')
+
+                        .mb-3
+                            label.form-label Allergens (comma separated)
+                            input#allergens.form-control(type='text', placeholder='gluten, dairy, nuts')
+
+                        .form-check.mb-3
+                            input#available.form-check-input(type='checkbox', checked)
+                            label.form-check-label(for='available') Available for ordering
+
+                .modal-footer
+                    button.btn.btn-secondary(type='button', data-bs-dismiss='modal') Cancel
+                    button.btn.btn-primary#saveProduct(type='button') Save Product
+
+    #alertContainer.position-fixed.top-0.end-0.p-3(style='z-index: 1050;')
+
+    script.
+        let socket;
+        if (typeof io !== 'undefined') {
+            socket = io();
+            socket.on('productUpdate', function(data) {
+                loadProducts(currentPage, currentFilter);
+                if (data.type === 'created') {
+                    showAlert('Product added successfully!', 'success');
+                } else if (data.type === 'updated') {
+                    showAlert('Product updated successfully!', 'success');
+                } else if (data.type === 'deleted') {
+                    showAlert('Product deleted successfully!', 'success');
+                }
+            });
+        } else {
+            console.warn('Socket.IO not available');
+            socket = { emit: function() {}, on: function() {} }; // Mock socket
+        }
+
+        let products = [];
+        let currentPage = 1;
+        let totalPages = 1;
+        let totalItems = 0;
+        let limit = 10;
+        let currentFilter = {};
+
+        async function loadProducts(page = 1, filter = {}) {
+            try {
+                currentPage = page;
+                currentFilter = filter;
+
+                const params = new URLSearchParams({
+                    page: page,
+                    limit: limit,
+                    ...filter
+                });
+
+                const response = await fetch(`/api/products?${params}`);
+                if (!response.ok) throw new Error('Failed to load products');
+
+                const result = await response.json();
+                products = result.products;
+                totalPages = result.pagination.total;
+                totalItems = result.pagination.totalItems;
+
+                displayProducts(products);
+                updateStats();
+                renderPagination();
+
+            } catch (error) {
+                console.error('Error loading products:', error);
+                showAlert('Error loading products: ' + error.message, 'danger');
+            }
+        }
+
+        function displayProducts(productsToShow) {
+            const container = document.getElementById('productsContainer');
+
+            if (productsToShow.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-5">
+                        <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No products found</p>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#productModal">
+                            <i class="fas fa-plus me-2"></i>Add Your First Product
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = productsToShow.map(product => `
+                <div class="card mb-3 product-item ${!product.available ? 'opacity-75' : ''}">
+                    <div class="row g-0">
+                        <div class="col-md-3">
+                            ${product.imageUrl ?
+                `<img src="${product.imageUrl}" class="img-fluid rounded-start h-100" style="object-fit: cover; min-height: 150px;" alt="${product.name}">` :
+                `<div class="d-flex align-items-center justify-content-center h-100 bg-light rounded-start" style="min-height: 150px;">
+                                    <i class="fas fa-utensils fa-3x text-muted"></i>
+                                </div>`
+            }
+                        </div>
+                        <div class="col-md-9">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <h5 class="card-title">
+                                            ${product.name}
+                                            ${!product.available ? '<span class="badge bg-secondary ms-2">Unavailable</span>' : '<span class="badge bg-success ms-2">Available</span>'}
+                                        </h5>
+                                        <p class="card-text text-muted">${product.description || 'No description available'}</p>
+                                        <div class="d-flex flex-wrap gap-2 mb-2">
+                                            <span class="badge bg-primary text-capitalize">${product.category}</span>
+                                            <span class="badge bg-success">$${product.price.toFixed(2)}</span>
+                                            <span class="badge bg-info">${product.preparationTime || 10} mins</span>
+                                            ${product.calories ? `<span class="badge bg-warning">${product.calories} cal</span>` : ''}
+                                        </div>
+                                        ${product.ingredients && product.ingredients.length > 0 ?
+                `<small class="text-muted d-block"><strong>Ingredients:</strong> ${product.ingredients.join(', ')}</small>` : ''
+            }
+                                        ${product.allergens && product.allergens.length > 0 ?
+                `<small class="text-danger d-block"><i class="fas fa-exclamation-triangle me-1"></i><strong>Allergens:</strong> ${product.allergens.join(', ')}</small>` : ''
+            }
+                                        <small class="text-muted d-block mt-2">
+                                            <i class="fas fa-clock me-1"></i>Added: ${new Date(product.createdAt).toLocaleDateString()}
+                                            ${product.updatedAt !== product.createdAt ? ` | Updated: ${new Date(product.updatedAt).toLocaleDateString()}` : ''}
+                                        </small>
+                                    </div>
+                                    <div class="btn-group-vertical ms-3">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="editProduct('${product._id}')" title="Edit Product">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn btn-sm ${product.available ? 'btn-outline-warning' : 'btn-outline-success'}"
+                                                onclick="toggleAvailability('${product._id}')"
+                                                title="${product.available ? 'Mark Unavailable' : 'Mark Available'}">
+                                            <i class="fas ${product.available ? 'fa-eye-slash' : 'fa-eye'}"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteProduct('${product._id}')" title="Delete Product">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderPagination() {
+            const container = document.getElementById('paginationContainer');
+
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let paginationHTML = `
+                <nav aria-label="Product pagination">
+                    <ul class="pagination">
+            `;
+
+            paginationHTML += `
+                <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                    <button class="page-link" onclick="loadProducts(${currentPage - 1}, currentFilter)" ${currentPage === 1 ? 'disabled' : ''}>
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                </li>
+            `;
+
+            const maxVisiblePages = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+
+            if (endPage - startPage + 1 < maxVisiblePages) {
+                startPage = Math.max(1, endPage - maxVisiblePages + 1);
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                paginationHTML += `
+                    <li class="page-item ${i === currentPage ? 'active' : ''}">
+                        <button class="page-link" onclick="loadProducts(${i}, currentFilter)">${i}</button>
+                    </li>
+                `;
+            }
+
+            paginationHTML += `
+                <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                    <button class="page-link" onclick="loadProducts(${currentPage + 1}, currentFilter)" ${currentPage === totalPages ? 'disabled' : ''}>
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </li>
+            `;
+
+            paginationHTML += `
+                    </ul>
+                </nav>
+            `;
+
+            paginationHTML += `
+                <div class="ms-3 d-flex align-items-center">
+                    <small class="text-muted">
+                        Showing ${((currentPage - 1) * limit) + 1} to ${Math.min(currentPage * limit, totalItems)}
+                        of ${totalItems} products
+                    </small>
+                </div>
+            `;
+
+            container.innerHTML = paginationHTML;
+        }
+
+        function updateStats() {
+            const totalProducts = totalItems;
+            const activeProducts = products.filter(p => p.available).length;
+
+            document.getElementById('totalProducts').textContent = totalProducts;
+            document.getElementById('activeProducts').textContent = activeProducts;
+
+            const categoryStats = {};
+            products.forEach(p => {
+                categoryStats[p.category] = (categoryStats[p.category] || 0) + 1;
+            });
+
+            const categoryStatsHtml = Object.entries(categoryStats)
+                .map(([category, count]) => `
+                    <div class="d-flex justify-content-between">
+                        <small class="text-capitalize">${category}:</small>
+                        <small><strong>${count}</strong></small>
+                    </div>
+                `).join('');
+
+            document.getElementById('categoryStats').innerHTML = categoryStatsHtml;
+        }
+
+        document.getElementById('categoryFilter').addEventListener('change', applyFilters);
+        document.getElementById('availabilityFilter').addEventListener('change', applyFilters);
+        document.getElementById('searchProducts').addEventListener('input', debounce(applyFilters, 300));
+
+        function applyFilters() {
+            const category = document.getElementById('categoryFilter').value;
+            const available = document.getElementById('availabilityFilter').value;
+            const search = document.getElementById('searchProducts').value.trim();
+
+            const filter = {};
+            if (category) filter.category = category;
+            if (available !== '') filter.available = available;
+            if (search) filter.search = search;
+
+            loadProducts(1, filter);
+        }
+
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        document.getElementById('addProductBtn').addEventListener('click', () => {
+            document.getElementById('productModalTitle').textContent = 'Add New Product';
+            document.getElementById('productForm').reset();
+            document.getElementById('productId').value = '';
+            document.getElementById('available').checked = true;
+        });
+
+        async function editProduct(productId) {
+            const product = products.find(p => p._id === productId);
+            if (!product) return;
+
+            document.getElementById('productModalTitle').textContent = 'Edit Product';
+            document.getElementById('productId').value = product._id;
+            document.getElementById('productName').value = product.name;
+            document.getElementById('productCategory').value = product.category;
+            document.getElementById('productPrice').value = product.price;
+            document.getElementById('prepTime').value = product.preparationTime || 10;
+            document.getElementById('productDescription').value = product.description || '';
+            document.getElementById('imageUrl').value = product.imageUrl || '';
+            document.getElementById('calories').value = product.calories || '';
+            document.getElementById('ingredients').value = product.ingredients ? product.ingredients.join(', ') : '';
+            document.getElementById('allergens').value = product.allergens ? product.allergens.join(', ') : '';
+            document.getElementById('available').checked = product.available;
+
+            new bootstrap.Modal(document.getElementById('productModal')).show();
+        }
+
+        async function toggleAvailability(productId) {
+            const product = products.find(p => p._id === productId);
+            if (!product) return;
+
+            try {
+                const response = await fetch(`/api/products/${productId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ available: !product.available })
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    loadProducts(currentPage, currentFilter);
+                    showAlert(`Product ${!product.available ? 'enabled' : 'disabled'} successfully!`, 'success');
+                } else {
+                    showAlert('Error updating product: ' + result.error, 'danger');
+                }
+            } catch (error) {
+                showAlert('Error: ' + error.message, 'danger');
+            }
+        }
+
+        // Save product
+        document.getElementById('saveProduct').addEventListener('click', async () => {
+            const form = document.getElementById('productForm');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const productData = {
+                name: document.getElementById('productName').value.trim(),
+                category: document.getElementById('productCategory').value,
+                price: parseFloat(document.getElementById('productPrice').value),
+                preparationTime: parseInt(document.getElementById('prepTime').value) || 10,
+                description: document.getElementById('productDescription').value.trim(),
+                imageUrl: document.getElementById('imageUrl').value.trim(),
+                calories: parseInt(document.getElementById('calories').value) || undefined,
+                ingredients: document.getElementById('ingredients').value ?
+                    document.getElementById('ingredients').value.split(',').map(s => s.trim()).filter(s => s) : [],
+                allergens: document.getElementById('allergens').value ?
+                    document.getElementById('allergens').value.split(',').map(s => s.trim()).filter(s => s) : [],
+                available: document.getElementById('available').checked
+            };
+
+            const productId = document.getElementById('productId').value;
+            const url = productId ? `/api/products/${productId}` : '/api/products';
+            const method = productId ? 'PUT' : 'POST';
+
+            try {
+                const response = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(productData)
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('productModal')).hide();
+                    loadProducts(currentPage, currentFilter);
+                    showAlert(productId ? 'Product updated successfully!' : 'Product added successfully!', 'success');
+                } else {
+                    showAlert('Error saving product: ' + result.error, 'danger');
+                }
+            } catch (error) {
+                showAlert('Error: ' + error.message, 'danger');
+            }
+        });
+
+        async function deleteProduct(productId) {
+            const product = products.find(p => p._id === productId);
+            if (!product) return;
+
+            if (!confirm(`Are you sure you want to delete "${product.name}"? This action cannot be undone.`)) return;
+
+            try {
+                const response = await fetch(`/api/products/${productId}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    loadProducts(currentPage, currentFilter);
+                    showAlert('Product deleted successfully!', 'success');
+                } else {
+                    showAlert('Error deleting product: ' + result.error, 'danger');
+                }
+            } catch (error) {
+                showAlert('Error: ' + error.message, 'danger');
+            }
+        }
+
+        function showAlert(message, type) {
+            const alertContainer = document.getElementById('alertContainer');
+            const alertId = 'alert-' + Date.now();
+
+            const alertHTML = `
+                <div id="${alertId}" class="alert alert-${type} alert-dismissible fade show" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+
+            alertContainer.insertAdjacentHTML('beforeend', alertHTML);
+
+            setTimeout(() => {
+                const alertElement = document.getElementById(alertId);
+                if (alertElement) {
+                    alertElement.remove();
+                }
+            }, 5000);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadProducts(1);
+        });

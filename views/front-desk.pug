@@ -1,0 +1,832 @@
+extends layout
+
+block content
+    .row
+        .col-md-6
+            .card
+                .card-header
+                    h5 Create New Order
+                .card-body
+                    form#orderForm
+                        .row
+                            .col-md-8
+                                .mb-3
+                                    label Customer Name *
+                                    input#customerName.form-control(type='text', required)
+                            .col-md-4
+                                .mb-3
+                                    label Priority
+                                    select#priority.form-select
+                                        option(value='normal') Normal
+                                        option(value='immediate') Immediate
+                                        option(value='scheduled') Scheduled
+
+                        .row
+                            .col-md-6
+                                .mb-3
+                                    label Customer Phone
+                                    input#customerPhone.form-control(type='tel')
+                            .col-md-6
+                                .mb-3
+                                    label Email
+                                    input#customerEmail.form-control(type='email')
+
+                        .row
+                            .col-md-6
+                                .mb-3
+                                    label Order Type
+                                    select#orderType.form-select
+                                        option(value='takeaway') Takeaway
+                                        option(value='dine_in') Dine In
+                                        option(value='delivery') Delivery
+                            .col-md-6
+                                .mb-3
+                                    label Table Number
+                                    input#tableNumber.form-control(type='number', min='1')
+
+                        .mb-3
+                            label Payment Method
+                            select#paymentMethod.form-select
+                                option(value='cash') Cash
+                                option(value='card') Card
+                                option(value='digital') Digital Payment
+                                option(value='loyalty_points') Loyalty Points
+
+                        .card.mt-4
+                            .card-header
+                                .d-flex.justify-content-between.align-items-center
+                                    h6.mb-0 Order Items
+                                    span#cartTotal $0.00
+                            .card-body
+                                .mb-3
+                                    label Select Product
+                                    .input-group
+                                        select#productSelect.form-select
+                                            option(value='') -- Select a product --
+                                        button.btn.btn-outline-primary(type='button', onclick='addSelectedProduct()')
+                                            i.fas.fa-plus.me-1
+                                            | Add
+
+                                #cartItems
+                                    .text-muted.text-center.py-3 No items added yet
+
+                        .d-grid
+                            button.btn.btn-primary.btn-lg(type='submit') Create Order
+
+        .col-md-6
+            .card
+                .card-header.d-flex.justify-content-between.align-items-center
+                    h5.mb-0 Active Orders
+                    .d-flex.gap-2.align-items-center
+                        select#ordersPerPage.form-select(style='width: 120px;')
+                            option(value='10') 10 per page
+                            option(value='20') 20 per page
+                            option(value='50') 50 per page
+                        button.btn.btn-sm.btn-outline-primary#refreshOrders
+                            i.fas.fa-sync-alt.me-1
+                            | Refresh
+
+                .card-body
+                    #newOrderAlert.alert.alert-success.alert-dismissible(style='display: none;')
+                        strong New Order Alert!
+                        span#newOrderMessage
+                        button.btn-close(type='button', onclick="dismissNewOrderAlert()")
+
+                    #activeOrders
+                    #ordersLoading.text-center.py-4(style='display: none;')
+                        .spinner-border(role='status')
+                        p.mt-2 Loading orders...
+
+                    #paginationContainer.d-flex.justify-content-between.align-items-center.mt-3(style='display: none;')
+                        div
+                            small.text-muted#paginationInfo
+                        nav
+                            ul.pagination.pagination-sm.mb-0#paginationControls
+
+    #alertContainer.position-fixed.top-0.end-0.p-3(style='z-index: 1050;')
+
+    style.
+        .cart-item {
+            border-bottom: 1px solid #eee;
+            padding: 10px 0;
+        }
+        .cart-item:last-child {
+            border-bottom: none;
+        }
+        .quantity-control {
+            display: flex;
+            align-items: center;
+        }
+        .quantity-btn {
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .new-order-highlight {
+            border-left: 4px solid #198754;
+            background-color: #f8f9fa;
+            animation: newOrderGlow 2s ease-in-out;
+        }
+        @keyframes newOrderGlow {
+            0% { background-color: #d1edff; }
+            50% { background-color: #e8f5e8; }
+            100% { background-color: #f8f9fa; }
+        }
+        .priority-immediate {
+            border-left: 4px solid #dc3545 !important;
+        }
+        .pagination-sm .page-link {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+
+    script.
+        console.log('Initializing front desk system with compact product selection...');
+
+        let socket = null;
+        if (typeof io !== 'undefined') {
+            try {
+                socket = io();
+                socket.emit('joinFrontDesk');
+
+                socket.on('newOrder', (order) => {
+                    console.log('New order received:', order);
+                    handleNewOrderNotification(order);
+                    if (currentPage === 1) {
+                        loadActiveOrders(1);
+                    } else {
+                        showNewOrderAlert(order);
+                    }
+                });
+
+                socket.on('orderUpdate', (data) => {
+                    console.log('Order updated:', data);
+                    loadActiveOrders(currentPage, false);
+                });
+
+                console.log('Socket.IO connected');
+            } catch (error) {
+                console.warn('Socket.IO connection failed:', error);
+            }
+        } else {
+            console.warn('Socket.IO not available - real-time features disabled');
+        }
+
+        let products = [];
+        let cart = [];
+        let cartTotal = 0;
+        let activeOrders = [];
+        let currentPage = 1;
+        let totalPages = 1;
+        let totalOrders = 0;
+        let ordersPerPage = 10;
+        let lastRefreshTime = new Date();
+
+        function handleNewOrderNotification(order) {
+            try {
+                const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBzKa0/LMeSwHNoHO8tiJNwgZaLvt559NEAxQp+PwtmMcBzKa0/LMeSsFUqvt5KdPEgtQqOXu0n0fE0mk1vL5aCwGNIHo8d+INw0dab3u4J9NEgxTrObs03ofE0ml2vL7ayyGMYHm8uGJMAkdZ7zs559NEAxVq+fqtn8cEzim2vL9bSuJNIHo8d+INw0dab3u4J9NEgxTrOfs03ofE0ml2vL7ayyGMYHm8uGJMAkdZ7zs559NEAx');
+                audio.volume = 0.3;
+                audio.play();
+            } catch (e) {
+                console.log('Could not play notification sound');
+            }
+
+            if (Notification && Notification.permission === 'granted') {
+                new Notification(`New Order #${order.orderId}`, {
+                    body: `${order.customerName} - ${order.items.length} item(s) - $${order.finalAmount.toFixed(2)}`,
+                    icon: '/favicon.ico'
+                });
+            }
+        }
+
+        function showNewOrderAlert(order) {
+            const alert = document.getElementById('newOrderAlert');
+            const message = document.getElementById('newOrderMessage');
+            message.textContent = ` Order #${order.orderId} from ${order.customerName} ($${order.finalAmount.toFixed(2)})`;
+            alert.style.display = 'block';
+        }
+
+        function dismissNewOrderAlert() {
+            document.getElementById('newOrderAlert').style.display = 'none';
+        }
+
+        if (Notification && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        async function loadProducts() {
+            console.log('Loading products...');
+            const productSelect = document.getElementById('productSelect');
+
+            try {
+                const response = await fetch('/api/products/all-available');
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                products = Array.isArray(data) ? data : [];
+                console.log('Products loaded:', products.length);
+
+                productSelect.innerHTML = '<option value="">-- Select a product --</option>';
+
+                const categories = {};
+                products.forEach(product => {
+                    if (!categories[product.category]) {
+                        categories[product.category] = [];
+                    }
+                    categories[product.category].push(product);
+                });
+
+                // Add optgroups for each category
+                Object.keys(categories).sort().forEach(category => {
+                    const optgroup = document.createElement('optgroup');
+                    optgroup.label = category.charAt(0).toUpperCase() + category.slice(1);
+
+                    categories[category].forEach(product => {
+                        const option = document.createElement('option');
+                        option.value = product._id || product.id;
+                        option.textContent = `${product.name} - $${product.price.toFixed(2)}`;
+                        option.dataset.product = JSON.stringify(product);
+                        optgroup.appendChild(option);
+                    });
+
+                    productSelect.appendChild(optgroup);
+                });
+
+            } catch (error) {
+                console.error('Error loading products:', error);
+                showAlert('Failed to load products: ' + error.message, 'danger');
+                productSelect.innerHTML = '<option value="">Error loading products</option>';
+            }
+        }
+
+        async function loadActiveOrders(page = 1, showLoading = true) {
+            console.log('Loading active orders, page:', page);
+            const ordersContainer = document.getElementById('activeOrders');
+            const loadingElement = document.getElementById('ordersLoading');
+            const paginationContainer = document.getElementById('paginationContainer');
+
+            try {
+                if (showLoading && loadingElement) loadingElement.style.display = 'block';
+
+                const response = await fetch(`/orders?page=${page}&limit=${ordersPerPage}`);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                activeOrders = data.orders || [];
+                currentPage = data.pagination.currentPage;
+                totalPages = data.pagination.totalPages;
+                totalOrders = data.pagination.totalOrders;
+
+                console.log('Active orders loaded:', activeOrders.length, 'Total:', totalOrders);
+
+                displayActiveOrders();
+                updatePagination();
+                updateOrderCount();
+
+                if (loadingElement) loadingElement.style.display = 'none';
+                lastRefreshTime = new Date();
+
+            } catch (error) {
+                console.error('Error loading active orders:', error);
+                if (ordersContainer) {
+                    ordersContainer.innerHTML = `
+                        <div class="text-center py-4">
+                            <p class="text-danger">Error loading orders: ${error.message}</p>
+                            <button class="btn btn-outline-primary" onclick="loadActiveOrders(${page})">Retry</button>
+                        </div>
+                    `;
+                }
+                if (paginationContainer) paginationContainer.style.display = 'none';
+                if (loadingElement) loadingElement.style.display = 'none';
+            }
+        }
+
+        function updateOrderCount() {
+            const orderCount = document.getElementById('orderCount');
+            if (orderCount) {
+                const startIndex = totalOrders > 0 ? ((currentPage - 1) * ordersPerPage) + 1 : 0;
+                const endIndex = Math.min(currentPage * ordersPerPage, totalOrders);
+                orderCount.textContent = `Showing ${startIndex}-${endIndex} of ${totalOrders} orders`;
+            }
+        }
+
+        function displayActiveOrders() {
+            const ordersContainer = document.getElementById('activeOrders');
+
+            if (!ordersContainer) {
+                console.error('activeOrders container not found');
+                return;
+            }
+
+            if (!Array.isArray(activeOrders) || activeOrders.length === 0) {
+                ordersContainer.innerHTML = '<div class="text-center py-4"><p class="text-muted">No active orders</p></div>';
+                return;
+            }
+
+            const html = activeOrders.map((order, index) => {
+                const statusColor = {
+                    'pending': 'warning',
+                    'preparing': 'info',
+                    'ready': 'success',
+                    'completed': 'secondary'
+                }[order.status] || 'secondary';
+
+                const priorityColor = {
+                    'immediate': 'danger',
+                    'scheduled': 'info',
+                    'normal': 'secondary'
+                }[order.priority] || 'secondary';
+
+                const orderTime = new Date(order.orderTime).toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+                const itemsList = order.items.map(item =>
+                    `${item.quantity}x ${escapeHtml(item.name)}`
+                ).join(', ');
+
+                const isRecent = (new Date() - new Date(order.orderTime)) < 300000; // 5 minutes
+                const cardClasses = [
+                    'card',
+                    'mb-3',
+                    isRecent && currentPage === 1 ? 'new-order-highlight' : '',
+                    order.priority === 'immediate' ? 'priority-immediate' : ''
+                ].filter(Boolean).join(' ');
+
+                return `
+                    <div class="${cardClasses}">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <h6 class="card-title mb-1">
+                                        Order #${escapeHtml(order.orderId)}
+                                        ${isRecent && currentPage === 1 ? '<span class="badge bg-success ms-2">NEW</span>' : ''}
+                                    </h6>
+                                    <span class="badge bg-${statusColor} me-2">${escapeHtml(order.status.toUpperCase())}</span>
+                                    <span class="badge bg-${priorityColor} me-2">${escapeHtml(order.priority.toUpperCase())}</span>
+                                    ${order.orderType === 'dine_in' && order.tableNumber ?
+                    `<span class="badge bg-primary">Table ${order.tableNumber}</span>` :
+                    `<span class="badge bg-secondary">${escapeHtml(order.orderType.replace('_', ' ').toUpperCase())}</span>`
+                }
+                                </div>
+                                <div class="text-end">
+                                    <small class="text-muted d-block">${orderTime}</small>
+                                    <strong class="text-success">$${order.finalAmount.toFixed(2)}</strong>
+                                </div>
+                            </div>
+
+                            <div class="mb-2">
+                                <strong>Customer:</strong> ${escapeHtml(order.customerName)}
+                                ${order.customerPhone ? `<br><small class="text-muted">${escapeHtml(order.customerPhone)}</small>` : ''}
+                                ${order.isFrequentCustomer ? '<span class="badge bg-warning ms-2">VIP</span>' : ''}
+                            </div>
+
+                            <div class="mb-3">
+                                <strong>Items:</strong> ${itemsList}
+                            </div>
+
+                            <div class="d-flex gap-2 flex-wrap">
+                                ${order.status === 'pending' ? `
+                                    <button class="btn btn-sm btn-info" onclick="updateOrderStatus('${order.orderId}', 'preparing')">
+                                        Start Preparing
+                                    </button>
+                                ` : ''}
+
+                                ${order.status === 'preparing' ? `
+                                    <button class="btn btn-sm btn-success" onclick="updateOrderStatus('${order.orderId}', 'ready')">
+                                        Mark Ready
+                                    </button>
+                                ` : ''}
+
+                                ${order.status === 'ready' ? `
+                                    <button class="btn btn-sm btn-primary" onclick="updateOrderStatus('${order.orderId}', 'completed')">
+                                        Complete Order
+                                    </button>
+                                ` : ''}
+
+                                <button class="btn btn-sm btn-outline-secondary" onclick="addOrderNote('${order.orderId}')">
+                                    Add Note
+                                </button>
+
+                                <button class="btn btn-sm btn-outline-warning" onclick="editOrder('${order.orderId}')">
+                                    Edit
+                                </button>
+
+                                ${order.status !== 'completed' ? `
+                                    <button class="btn btn-sm btn-outline-danger" onclick="cancelOrder('${order.orderId}')">
+                                        Cancel
+                                    </button>
+                                ` : ''}
+                            </div>
+
+                            ${order.notes && order.notes.length > 0 ? `
+                                <div class="mt-3">
+                                    <small class="text-muted">Notes:</small>
+                                    ${order.notes.map(note => `
+                                        <div class="alert alert-light py-2 mt-1">
+                                            <small><strong>${escapeHtml(note.addedBy)}:</strong> ${escapeHtml(note.note)}</small>
+                                            <small class="text-muted d-block">${new Date(note.addedAt).toLocaleString()}</small>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            ordersContainer.innerHTML = html;
+        }
+
+        function updatePagination() {
+            const paginationContainer = document.getElementById('paginationContainer');
+            const paginationInfo = document.getElementById('paginationInfo');
+            const paginationControls = document.getElementById('paginationControls');
+
+            if (!paginationContainer || totalPages <= 1) {
+                if (paginationContainer) paginationContainer.style.display = 'none';
+                return;
+            }
+
+            paginationContainer.style.display = 'flex';
+
+            const startItem = totalOrders > 0 ? ((currentPage - 1) * ordersPerPage) + 1 : 0;
+            const endItem = Math.min(currentPage * ordersPerPage, totalOrders);
+            paginationInfo.textContent = `Showing ${startItem}-${endItem} of ${totalOrders} orders`;
+
+            let paginationHTML = '';
+
+            paginationHTML += `
+                <li class="page-item ${currentPage <= 1 ? 'disabled' : ''}">
+                    <a class="page-link" href="#" onclick="goToPage(${currentPage - 1})">Previous</a>
+                </li>
+            `;
+
+            const maxVisiblePages = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+
+            if (endPage - startPage + 1 < maxVisiblePages) {
+                startPage = Math.max(1, endPage - maxVisiblePages + 1);
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                paginationHTML += `
+                    <li class="page-item ${i === currentPage ? 'active' : ''}">
+                        <a class="page-link" href="#" onclick="goToPage(${i})">${i}</a>
+                    </li>
+                `;
+            }
+
+            paginationHTML += `
+                <li class="page-item ${currentPage >= totalPages ? 'disabled' : ''}">
+                    <a class="page-link" href="#" onclick="goToPage(${currentPage + 1})">Next</a>
+                </li>
+            `;
+
+            paginationControls.innerHTML = paginationHTML;
+        }
+
+        function goToPage(page) {
+            if (page < 1 || page > totalPages || page === currentPage) return;
+            loadActiveOrders(page);
+        }
+
+        function updateOrdersPerPage() {
+            const newLimit = parseInt(document.getElementById('ordersPerPage').value);
+            if (newLimit !== ordersPerPage) {
+                ordersPerPage = newLimit;
+                loadActiveOrders(1);
+            }
+        }
+
+        async function updateOrderStatus(orderId, newStatus) {
+            try {
+                const response = await fetch(`/orders/${orderId}/status`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        status: newStatus,
+                        completedBy: 'Front Desk'
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to update order status');
+                }
+
+                const result = await response.json();
+                showAlert(`Order #${orderId} marked as ${newStatus}`, 'success');
+
+                loadActiveOrders(currentPage, false);
+
+            } catch (error) {
+                console.error('Error updating order status:', error);
+                showAlert(`Error updating order: ${error.message}`, 'danger');
+            }
+        }
+
+        async function addOrderNote(orderId) {
+            const note = prompt('Enter note for order #' + orderId + ':');
+            if (!note || !note.trim()) return;
+
+            try {
+                const response = await fetch(`/orders/${orderId}/note`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        note: note.trim(),
+                        addedBy: 'Front Desk Staff'
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to add note');
+                }
+
+                showAlert('Note added successfully', 'success');
+                loadActiveOrders(currentPage, false);
+
+            } catch (error) {
+                console.error('Error adding note:', error);
+                showAlert(`Error adding note: ${error.message}`, 'danger');
+            }
+        }
+
+        async function cancelOrder(orderId) {
+            if (!confirm(`Are you sure you want to cancel order #${orderId}?`)) return;
+
+            try {
+                const response = await fetch(`/orders/${orderId}/status`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        status: 'cancelled',
+                        completedBy: 'Front Desk'
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to cancel order');
+                }
+
+                showAlert(`Order #${orderId} cancelled`, 'info');
+                loadActiveOrders(currentPage, false);
+
+            } catch (error) {
+                console.error('Error cancelling order:', error);
+                showAlert(`Error cancelling order: ${error.message}`, 'danger');
+            }
+        }
+
+        function editOrder(orderId) {
+            window.location.href = `/orders/edit/${orderId}`;
+        }
+
+        function addSelectedProduct() {
+            const productSelect = document.getElementById('productSelect');
+            const selectedOption = productSelect.options[productSelect.selectedIndex];
+
+            if (!selectedOption.value) {
+                showAlert('Please select a product', 'warning');
+                return;
+            }
+
+            const product = JSON.parse(selectedOption.dataset.product);
+            if (!product || product.available === false) {
+                showAlert('Product is not available', 'warning');
+                return;
+            }
+
+            const existingItem = cart.find(item => item.productId === product._id);
+
+            if (existingItem) {
+                existingItem.quantity++;
+                existingItem.totalPrice = existingItem.quantity * existingItem.unitPrice;
+            } else {
+                cart.push({
+                    productId: product._id || product.id,
+                    name: product.name,
+                    category: product.category,
+                    unitPrice: product.price || 0,
+                    quantity: 1,
+                    totalPrice: product.price || 0,
+                    customizations: [],
+                    notes: ''
+                });
+            }
+
+            updateCartDisplay();
+            showAlert(`Added ${product.name} to cart`, 'success');
+
+            productSelect.selectedIndex = 0;
+        }
+
+        function updateCartQuantity(productId, newQuantity) {
+            if (newQuantity <= 0) {
+                removeFromCart(productId);
+                return;
+            }
+
+            const item = cart.find(item => item.productId === productId);
+            if (item) {
+                item.quantity = newQuantity;
+                item.totalPrice = item.quantity * item.unitPrice;
+                updateCartDisplay();
+            }
+        }
+
+        function removeFromCart(productId) {
+            const itemIndex = cart.findIndex(item => item.productId === productId);
+            if (itemIndex > -1) {
+                const item = cart[itemIndex];
+                cart.splice(itemIndex, 1);
+                updateCartDisplay();
+                showAlert(`Removed ${item.name} from cart`, 'info');
+            }
+        }
+
+        function updateCartDisplay() {
+            const cartContainer = document.getElementById('cartItems');
+            cartTotal = cart.reduce((sum, item) => sum + item.totalPrice, 0);
+
+            document.getElementById('cartTotal').textContent = `$${cartTotal.toFixed(2)}`;
+
+            if (cart.length === 0) {
+                cartContainer.innerHTML = '<div class="text-muted text-center py-3">No items added yet</div>';
+                return;
+            }
+
+            cartContainer.innerHTML = cart.map(item => `
+                <div class="cart-item">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <div class="flex-grow-1">
+                      <h6 class="mb-1">${escapeHtml(item.name)}</h6>
+                      <small class="text-muted">${escapeHtml(item.category)} • $${item.unitPrice.toFixed(2)} each</small>
+                    </div>
+                    <div class="quantity-control">
+                      <button class="btn btn-sm btn-outline-secondary quantity-btn" onclick="updateCartQuantity('${item.productId}', ${item.quantity - 1})">
+                        <i class="fas fa-minus"></i>
+                      </button>
+                      <span class="mx-2">${item.quantity}</span>
+                      <button class="btn btn-sm btn-outline-secondary quantity-btn" onclick="updateCartQuantity('${item.productId}', ${item.quantity + 1})">
+                        <i class="fas fa-plus"></i>
+                      </button>
+                      <button class="btn btn-sm btn-outline-danger ms-2" onclick="removeFromCart('${item.productId}')">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="d-flex justify-content-between mt-2">
+                    <small class="fw-bold">Total: $${item.totalPrice.toFixed(2)}</small>
+                  </div>
+                </div>
+              `).join('');
+        }
+
+        document.getElementById('orderForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            if (cart.length === 0) {
+                showAlert('Please add at least one item to the cart', 'warning');
+                return;
+            }
+
+            const submitButton = this.querySelector('button[type="submit"]');
+            const originalText = submitButton.innerHTML;
+
+            try {
+                submitButton.disabled = true;
+                submitButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Creating Order...';
+
+                const orderData = {
+                    customerName: document.getElementById('customerName').value.trim(),
+                    customerPhone: document.getElementById('customerPhone').value.trim(),
+                    customerEmail: document.getElementById('customerEmail').value.trim(),
+                    priority: document.getElementById('priority').value,
+                    orderType: document.getElementById('orderType').value,
+                    tableNumber: document.getElementById('tableNumber').value,
+                    paymentMethod: document.getElementById('paymentMethod').value,
+                    items: cart.map(item => ({
+                        productId: item.productId,
+                        quantity: item.quantity,
+                        customizations: item.customizations || [],
+                        notes: item.notes || ''
+                    }))
+                };
+
+                const response = await fetch('/orders', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(orderData)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Failed to create order');
+                }
+
+                const result = await response.json();
+
+                showAlert(`Order #${result.orderId} created successfully! Estimated time: ${result.estimatedTime} minutes`, 'success');
+
+                this.reset();
+                cart = [];
+                updateCartDisplay();
+
+                document.getElementById('orderType').dispatchEvent(new Event('change'));
+
+                if (currentPage !== 1) {
+                    loadActiveOrders(1);
+                } else {
+                    loadActiveOrders(1, false);
+                }
+
+            } catch (error) {
+                console.error('Error creating order:', error);
+                showAlert(`Error creating order: ${error.message}`, 'danger');
+            } finally {
+                submitButton.disabled = false;
+                submitButton.innerHTML = originalText;
+            }
+        });
+
+        function showAlert(message, type = 'info') {
+            const alertContainer = document.getElementById('alertContainer');
+            const alertId = 'alert-' + Date.now();
+
+            const alertHTML = `
+                <div id="${alertId}" class="alert alert-${type} alert-dismissible fade show" role="alert">
+                  ${escapeHtml(message)}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+              `;
+
+            alertContainer.insertAdjacentHTML('beforeend', alertHTML);
+
+            setTimeout(() => {
+                const alertElement = document.getElementById(alertId);
+                if (alertElement) {
+                    alertElement.remove();
+                }
+            }, 5000);
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            console.log('DOM loaded, initializing...');
+
+            loadProducts();
+            loadActiveOrders(1);
+
+            const orderTypeSelect = document.getElementById('orderType');
+            const tableNumberGroup = document.getElementById('tableNumber').closest('.mb-3');
+            const tableNumberInput = document.getElementById('tableNumber');
+
+            function toggleTableNumber() {
+                if (orderTypeSelect.value === 'dine_in') {
+                    tableNumberGroup.style.display = 'block';
+                    tableNumberInput.required = true;
+                } else {
+                    tableNumberGroup.style.display = 'none';
+                    tableNumberInput.required = false;
+                    tableNumberInput.value = '';
+                }
+            }
+
+            orderTypeSelect.addEventListener('change', toggleTableNumber);
+            toggleTableNumber();
+
+            document.getElementById('productSelect').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addSelectedProduct();
+                }
+            });
+
+            setInterval(() => {
+                if (currentPage === 1) {
+                    loadActiveOrders(1, false);
+                }
+            }, 30000);
+
+            document.getElementById('refreshOrders').addEventListener('click', () => loadActiveOrders(currentPage));
+            document.getElementById('ordersPerPage').addEventListener('change', updateOrdersPerPage);
+
+            console.log('Front desk system with compact product selection initialized');
+        });

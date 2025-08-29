@@ -1,0 +1,475 @@
+extends ../layout
+
+block content
+    .container-fluid
+        .row
+            .col-md-12
+                .d-flex.justify-content-between.align-items-center.mb-4
+                    h2
+                        i.fas.fa-edit.me-2
+                        | Edit Order #{order.orderId}
+                    .btn-group
+                        a.btn.btn-secondary(href='/orders/all') Back to Orders
+                        a.btn.btn-info(href='/') Home
+                        button.btn.btn-success(type='button', data-bs-toggle='modal', data-bs-target='#addProductModal')
+                            i.fas.fa-plus
+                            |  Add New Product
+
+                .row
+                    .col-md-8
+                        form#editOrderForm
+                            input(type="hidden", name="orderId", value=order.orderId)
+                            input(type="hidden", name="editedBy", value="Staff")
+
+                            .card.mb-4
+                                .card-header
+                                    h5 Customer Information
+                                .card-body
+                                    .row
+                                        .col-md-6
+                                            .mb-3
+                                                label.form-label Customer Name *
+                                                input.form-control(type="text", name="customerName", value=order.customerName, required)
+                                        .col-md-6
+                                            .mb-3
+                                                label.form-label Phone Number
+                                                input.form-control(type="tel", name="customerPhone", value=order.customerPhone || '')
+                                    .row
+                                        .col-md-6
+                                            .mb-3
+                                                label.form-label Email
+                                                input.form-control(type="email", name="customerEmail", value=order.customerEmail || '')
+                                        .col-md-6
+                                            .mb-3
+                                                label.form-label Order Type
+                                                select.form-select(name="orderType")
+                                                    option(value="takeaway", selected=order.orderType === 'takeaway') Takeaway
+                                                    option(value="dine_in", selected=order.orderType === 'dine_in') Dine In
+                                                    option(value="delivery", selected=order.orderType === 'delivery') Delivery
+
+                            .card.mb-4
+                                .card-header
+                                    .d-flex.justify-content-between.align-items-center
+                                        h5 Order Items
+                                        button.btn.btn-sm.btn-success(type="button", onclick="addNewItem()")
+                                            i.fas.fa-plus
+                                            |  Add Item
+                                .card-body
+                                    #orderItems
+                                        each item, index in order.items
+                                            .order-item.border.rounded.p-3.mb-3(data-index=index)
+                                                .d-flex.justify-content-between.align-items-start
+                                                    .flex-grow-1
+                                                        .row
+                                                            .col-md-6
+                                                                .mb-3
+                                                                    label.form-label Product
+                                                                    select.form-select.product-select(name=`items[${index}][productId]`, required, onchange=`updateItemPrice(${index})`)
+                                                                        each product in products
+                                                                            option(value=product._id, data-price=product.price, data-name=product.name, data-description=product.description, selected=product._id.toString() === item.productId._id.toString())= `${product.name} - $${product.price.toFixed(2)}`
+                                                            .col-md-3
+                                                                .mb-3
+                                                                    label.form-label Quantity
+                                                                    input.form-control.quantity-input(type="number", name=`items[${index}][quantity]`, value=item.quantity, min="1", required, onchange=`updateItemPrice(${index})`)
+                                                            .col-md-3
+                                                                .mb-3
+                                                                    label.form-label Total Price
+                                                                    input.form-control.item-total(type="text", readonly, value=`${(item.unitPrice * item.quantity).toFixed(2)}`)
+                                                        .row
+                                                            .col-md-12
+                                                                .mb-3
+                                                                    label.form-label Product Description
+                                                                    p.form-control-plaintext.product-description.small.text-muted
+                                                                        each product in products
+                                                                            if product._id.toString() === item.productId._id.toString()
+                                                                                = product.description || 'No description available'
+                                                        .row
+                                                            .col-md-12
+                                                                .mb-3
+                                                                    label.form-label Item Notes (Optional)
+                                                                    textarea.form-control(name=`items[${index}][notes]`, rows="2", placeholder="Special instructions for this item...")= item.notes || ''
+                                                    button.btn.btn-sm.btn-danger.ms-2(type="button", onclick=`removeItem(${index})`)
+                                                        i.fas.fa-trash
+
+                            .card.mb-4
+                                .card-header
+                                    h5 Order Status & Priority
+                                .card-body
+                                    .row
+                                        .col-md-4
+                                            .mb-3
+                                                label.form-label Status
+                                                select.form-select(name="status")
+                                                    option(value="pending", selected=order.status === 'pending') Pending
+                                                    option(value="preparing", selected=order.status === 'preparing') Preparing
+                                                    option(value="ready", selected=order.status === 'ready') Ready
+                                                    option(value="completed", selected=order.status === 'completed') Completed
+                                                    option(value="cancelled", selected=order.status === 'cancelled') Cancelled
+                                        .col-md-4
+                                            .mb-3
+                                                label.form-label Priority
+                                                select.form-select(name="priority")
+                                                    option(value="normal", selected=order.priority === 'normal') Normal
+                                                    option(value="immediate", selected=order.priority === 'immediate') Immediate
+                                                    option(value="scheduled", selected=order.priority === 'scheduled') Scheduled
+                                        .col-md-4
+                                            .mb-3
+                                                label.form-label Payment Method
+                                                select.form-select(name="paymentMethod")
+                                                    option(value="cash", selected=order.paymentMethod === 'cash') Cash
+                                                    option(value="card", selected=order.paymentMethod === 'card') Card
+                                                    option(value="digital", selected=order.paymentMethod === 'digital') Digital
+                                                    option(value="loyalty_points", selected=order.paymentMethod === 'loyalty_points') Loyalty Points
+
+                            .card.mb-4
+                                .card-header
+                                    h5 Order Notes
+                                .card-body
+                                    .mb-3
+                                        label.form-label Add Order Note (Optional)
+                                        textarea.form-control(name="orderNote", rows="3", placeholder="Add a note about this order...")
+                                    .mb-3
+                                        label.form-label Note Added By
+                                        input.form-control(type="text", name="noteAddedBy", placeholder="Your name")
+
+                            .d-grid.gap-2.d-md-flex.justify-content-md-end
+                                button.btn.btn-success.me-md-2(type="submit", id="submitBtn")
+                                    i.fas.fa-save
+                                    |  Save Changes
+                                button.btn.btn-secondary(type="button", onclick="window.history.back()")
+                                    i.fas.fa-times
+                                    |  Cancel
+
+                    .col-md-4
+                        .card.sticky-top
+                            .card-header
+                                h5 Order Summary
+                            .card-body
+                                .order-summary
+                                    p
+                                        strong Order ID:
+                                        span= order.orderId
+                                    p
+                                        strong Order Time:
+                                        span= order.orderTime.toLocaleString()
+                                    p
+                                        strong Current Status:
+                                        span.badge.bg-info= order.status
+
+                                    hr
+
+                                    .pricing-summary
+                                        .d-flex.justify-content-between
+                                            span Subtotal:
+                                            strong#subtotalAmount $#{order.totalAmount.toFixed(2)}
+                                        .d-flex.justify-content-between
+                                            span Tax (10%):
+                                            strong#taxAmount $#{order.tax.toFixed(2)}
+                                        hr
+                                        .d-flex.justify-content-between.h5
+                                            span Total:
+                                            strong#totalAmount $#{order.finalAmount.toFixed(2)}
+
+                                    if order.isFrequentCustomer
+                                        hr
+                                        .alert.alert-info
+                                            i.fas.fa-star
+                                            |  Frequent Customer
+
+                                    if order.complaints && order.complaints.length > 0
+                                        hr
+                                        h6 Complaints:
+                                        each complaint in order.complaints
+                                            .alert.alert-warning.small
+                                                = complaint.complaint
+                                                br
+                                                small.text-muted= complaint.date.toLocaleString()
+
+                                    if order.notes && order.notes.length > 0
+                                        hr
+                                        h6 Order Notes:
+                                        each note in order.notes
+                                            .alert.alert-info.small
+                                                = note.note
+                                                br
+                                                small.text-muted= `${note.addedBy} - ${note.addedAt.toLocaleString()}`
+
+    .modal.fade#addProductModal(tabindex="-1", aria-labelledby="addProductModalLabel", aria-hidden="true")
+        .modal-dialog.modal-lg
+            .modal-content
+                .modal-header
+                    h5.modal-title#addProductModalLabel Add New Product
+                    button.btn-close(type="button", data-bs-dismiss="modal", aria-label="Close")
+                .modal-body
+                    form#addProductForm
+                        .row
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Product Name *
+                                    input.form-control(type="text", name="name", required)
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Price *
+                                    input.form-control(type="number", name="price", step="0.01", min="0", required)
+                        .row
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Category *
+                                    select.form-select(name="category", required)
+                                        option(value="") Select Category
+                                        option(value="main") Main Course
+                                        option(value="drinks") Drinks
+                                        option(value="desserts") Desserts
+                                        option(value="sides") Sides
+                                        option(value="appetizers") Appetizers
+                                        option(value="combos") Combos
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Preparation Time (minutes)
+                                    input.form-control(type="number", name="preparationTime", value="10", min="1")
+                        .mb-3
+                            label.form-label Description
+                            textarea.form-control(name="description", rows="3", placeholder="Product description...")
+                        .mb-3
+                            label.form-label Ingredients (comma separated)
+                            input.form-control(type="text", name="ingredients", placeholder="Ingredient1, Ingredient2, ...")
+                        .mb-3.form-check
+                            input.form-check-input(type="checkbox", name="available", checked)
+                            label.form-check-label Available
+                .modal-footer
+                    button.btn.btn-secondary(type="button", data-bs-dismiss="modal") Cancel
+                    button.btn.btn-primary(type="submit", form="addProductForm") Add Product
+
+    script.
+        let itemIndex = #{order.items.length};
+        const products = !{JSON.stringify(products)};
+        const orderId = '#{order.orderId}';
+
+        function updateItemPrice(index) {
+            const productSelect = document.querySelector(`select[name="items[${index}][productId]"]`);
+            const quantityInput = document.querySelector(`input[name="items[${index}][quantity]"]`);
+            const totalInput = document.querySelector(`.order-item[data-index="${index}"] .item-total`);
+            const descriptionElement = document.querySelector(`.order-item[data-index="${index}"] .product-description`);
+
+            const selectedOption = productSelect.selectedOptions[0];
+            const price = parseFloat(selectedOption.getAttribute('data-price'));
+            const description = selectedOption.getAttribute('data-description') || 'No description available';
+            const quantity = parseInt(quantityInput.value) || 1;
+            const total = price * quantity;
+
+            totalInput.value = `${total.toFixed(2)}`;
+            descriptionElement.textContent = description;
+            updateOrderSummary();
+        }
+
+        function updateOrderSummary() {
+            let subtotal = 0;
+
+            document.querySelectorAll('.order-item').forEach(item => {
+                const totalInput = item.querySelector('.item-total');
+                // Remove any commas and dollar signs before parsing
+                const totalValue = parseFloat(totalInput.value.replace('$', '').replace(/,/g, ''));
+                subtotal += isNaN(totalValue) ? 0 : totalValue;
+            });
+
+            const tax = subtotal * 0.1;
+            const total = subtotal + tax;
+
+            document.getElementById('subtotalAmount').textContent = `$${subtotal.toFixed(2)}`;
+            document.getElementById('taxAmount').textContent = `$${tax.toFixed(2)}`;
+            document.getElementById('totalAmount').textContent = `$${total.toFixed(2)}`;
+        }
+
+        function addNewItem() {
+            const container = document.getElementById('orderItems');
+            const newItem = document.createElement('div');
+            newItem.className = 'order-item border rounded p-3 mb-3';
+            newItem.setAttribute('data-index', itemIndex);
+
+            newItem.innerHTML = `
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Product</label>
+                                    <select class="form-select product-select" name="items[${itemIndex}][productId]" required onchange="updateItemPrice(${itemIndex})">
+                                        <option value="">Select a product...</option>
+                                        ${products.map(product => `<option value="${product._id}" data-price="${product.price}" data-name="${product.name}" data-description="${product.description || 'No description available'}">${product.name} - $${product.price.toFixed(2)}</option>`).join('')}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label class="form-label">Quantity</label>
+                                    <input class="form-control quantity-input" type="number" name="items[${itemIndex}][quantity]" value="1" min="1" required onchange="updateItemPrice(${itemIndex})">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label class="form-label">Total Price</label>
+                                    <input class="form-control item-total" type="text" readonly value="$0.00">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="mb-3">
+                                    <label class="form-label">Product Description</label>
+                                    <p class="form-control-plaintext product-description small text-muted">Select a product to see description</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="mb-3">
+                                    <label class="form-label">Notes (Optional)</label>
+                                    <textarea class="form-control" name="items[${itemIndex}][notes]" rows="2" placeholder="Special instructions..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-sm btn-danger ms-2" type="button" onclick="removeItem(${itemIndex})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            `;
+
+            container.appendChild(newItem);
+            itemIndex++;
+        }
+
+        function removeItem(index) {
+            if (confirm('Are you sure you want to remove this item?')) {
+                const item = document.querySelector(`.order-item[data-index="${index}"]`);
+                if (item) {
+                    item.remove();
+                    updateOrderSummary();
+                }
+            }
+        }
+
+        document.getElementById('addProductForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+            const productData = {
+                name: formData.get('name'),
+                price: parseFloat(formData.get('price')),
+                category: formData.get('category'),
+                preparationTime: parseInt(formData.get('preparationTime')) || 10,
+                description: formData.get('description'),
+                ingredients: formData.get('ingredients') ? formData.get('ingredients').split(',').map(i => i.trim()) : [],
+                available: formData.get('available') === 'on'
+            };
+
+            try {
+                const response = await fetch('/api/products', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(productData)
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    alert('Product added successfully!');
+                    $('#addProductModal').modal('hide');
+                    this.reset();
+
+                    location.reload();
+                } else {
+                    const error = await response.json();
+                    alert('Error adding product: ' + (error.error || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Error adding product: ' + error.message);
+            }
+        });
+
+        document.getElementById('editOrderForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const submitBtn = document.getElementById('submitBtn');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+            submitBtn.disabled = true;
+
+            const formData = new FormData(this);
+            const data = {
+                orderId: formData.get('orderId'),
+                editedBy: formData.get('editedBy'),
+                customerName: formData.get('customerName'),
+                customerPhone: formData.get('customerPhone'),
+                customerEmail: formData.get('customerEmail'),
+                orderType: formData.get('orderType'),
+                status: formData.get('status'),
+                priority: formData.get('priority'),
+                paymentMethod: formData.get('paymentMethod'),
+                items: []
+            };
+
+            const orderNote = formData.get('orderNote');
+            const noteAddedBy = formData.get('noteAddedBy');
+            if (orderNote && noteAddedBy) {
+                data.orderNote = orderNote;
+                data.noteAddedBy = noteAddedBy;
+            }
+
+            const itemIndexes = new Set();
+            for (let [key, value] of formData.entries()) {
+                const itemMatch = key.match(/items\[(\d+)\]\[(\w+)\]/);
+                if (itemMatch) {
+                    const index = itemMatch[1];
+                    const field = itemMatch[2];
+                    itemIndexes.add(index);
+
+                    if (!data.items[index]) {
+                        data.items[index] = {};
+                    }
+                    data.items[index][field] = value;
+                }
+            }
+
+            data.items = data.items.filter(item => item && item.productId && item.quantity);
+
+            try {
+                const response = await fetch(`/api/orders/${orderId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    const text = await response.text();
+                    console.error('Non-JSON response:', text.substring(0, 200));
+                    throw new Error('Server returned an error page instead of JSON data');
+                }
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alert('Order updated successfully!');
+                    window.location.href = '/orders/all';
+                } else {
+                    alert('Error updating order: ' + (result.error || 'Unknown error'));
+                }
+            } catch (error) {
+                console.error('Full error:', error);
+                alert('Error updating order: ' + error.message + '. Please check the console for details.');
+            } finally {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.order-item').forEach((item, index) => {
+                updateItemPrice(index);
+            });
+        });
