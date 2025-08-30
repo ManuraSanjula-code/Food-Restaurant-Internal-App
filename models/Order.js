@@ -12,8 +12,13 @@ const orderSchema = new mongoose.Schema({
         quantity: { type: Number, required: true, min: 1 },
         unitPrice: { type: Number, required: true },
         totalPrice: Number,
-        customizations: [String],
-        notes: String
+        notes: String,
+        customizations: [{
+            type: { type: String, enum: ['curry', 'addon'], required: true },
+            id: { type: mongoose.Schema.Types.ObjectId, required: true },
+            name: { type: String, required: true },
+            price: { type: Number, required: true, min: 0 }
+        }],
     }],
     totalAmount: { type: Number, required: true },
     discount: { type: Number, default: 0 },

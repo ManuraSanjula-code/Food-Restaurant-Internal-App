@@ -1,17 +1,24 @@
 const express = require('express');
-const ProductService = require('../services/ProductService');
 const router = express.Router();
+const productService = require('../services/ProductService');
 const Product = require('../models/Product');
 
-router.get('/', async (req, res, next) => {
-    try {
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 10;
 
-        const result = await ProductService.getProducts(req.query, page, limit);
+router.get('/', async (req, res) => {
+    try {
+        const filters = req.query;
+        const pagination = {
+            page: req.query.page,
+            limit: req.query.limit
+        };
+
+        delete filters.page;
+        delete filters.limit;
+
+        const result = await productService.getAllProducts(filters, pagination);
         res.json(result);
     } catch (error) {
-        next(error);
+        res.status(500).json({ error: error.message });
     }
 });
 
@@ -26,43 +33,67 @@ router.get('/all-available', async (req, res, next) => {
     }
 });
 
-router.post('/', async (req, res, next) => {
+router.get('/:id', async (req, res) => {
     try {
-        const product = await ProductService.createProduct(req.body);
-        req.io.emit('productUpdate', { type: 'created', product });
-        res.json({ success: true, product });
+        const product = await productService.getProductById(req.params.id);
+        res.json(product);
     } catch (error) {
-        next(error);
+        res.status(404).json({ error: error.message });
     }
 });
 
-router.put('/:id', async (req, res, next) => {
+router.post('/', async (req, res) => {
     try {
-        const product = await ProductService.updateProduct(req.params.id, req.body);
-
-        if (!product) {
-            return res.status(404).json({ error: 'Product not found' });
-        }
-
-        req.io.emit('productUpdate', { type: 'updated', product });
-        res.json({ success: true, product });
+        const product = await productService.createProduct(req.body);
+        res.status(201).json(product);
     } catch (error) {
-        next(error);
+        res.status(400).json({ error: error.message });
     }
 });
 
-router.delete('/:id', async (req, res, next) => {
+router.put('/:id', async (req, res) => {
     try {
-        const product = await ProductService.deleteProduct(req.params.id);
-
-        if (!product) {
-            return res.status(404).json({ error: 'Product not found' });
-        }
-
-        req.io.emit('productUpdate', { type: 'deleted', productId: req.params.id });
-        res.json({ success: true });
+        const product = await productService.updateProduct(req.params.id, req.body);
+        res.json(product);
     } catch (error) {
-        next(error);
+        res.status(400).json({ error: error.message });
+    }
+});
+
+router.delete('/:id', async (req, res) => {
+    try {
+        const result = await productService.deleteProduct(req.params.id);
+        res.json(result);
+    } catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+});
+
+router.post('/:productId/curries/:curryId', async (req, res) => {
+    try {
+        const { additionalPrice } = req.body;
+        const product = await productService.addCurryToProduct(
+            req.params.productId,
+            req.params.curryId,
+            additionalPrice
+        );
+        res.json(product);
+    } catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+});
+
+router.post('/:productId/addons/:addOnId', async (req, res) => {
+    try {
+        const { additionalPrice } = req.body;
+        const product = await productService.addAddOnToProduct(
+            req.params.productId,
+            req.params.addOnId,
+            additionalPrice
+        );
+        res.json(product);
+    } catch (error) {
+        res.status(400).json({ error: error.message });
     }
 });
 

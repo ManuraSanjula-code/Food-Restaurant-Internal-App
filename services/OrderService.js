@@ -1,6 +1,10 @@
+// OrderService.js - Add these imports at the top
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 const Customer = require('../models/Customer');
+// ADD THESE TWO MISSING IMPORTS:
+const Curry = require('../models/Curry');
+const AddOn = require('../models/AddOn');
 
 class OrderService {
     static generateOrderId() {
@@ -42,6 +46,147 @@ class OrderService {
         return monthlyOrders >= 15 || dailyOrders >= 3;
     }
 
+    // UPDATED createOrder method to handle customizations
+    static async createOrder(orderData) {
+        const { customerName, customerPhone, customerEmail, items, priority, orderType, tableNumber, paymentMethod } = orderData;
+
+        const orderId = this.generateOrderId();
+        let totalAmount = 0;
+        const orderItems = [];
+
+        for (let item of items) {
+            const product = await Product.findById(item.productId);
+            if (!product) {
+                throw new Error(`Product not found: ${item.productId}`);
+            }
+
+            if (!product.available) {
+                throw new Error(`Product ${product.name} is not available`);
+            }
+
+            // Start with base product price
+            let itemPrice = product.price;
+            const processedCustomizations = [];
+
+            // Process customizations if they exist
+            if (item.customizations && item.customizations.length > 0) {
+                const curryCount = item.customizations.filter(c => c.type === 'curry').length;
+                const addonCount = item.customizations.filter(c => c.type === 'addon').length;
+
+                // Validate curry limits
+                if (product.minCurries && curryCount < product.minCurries) {
+                    throw new Error(`${product.name} requires at least ${product.minCurries} curry/curries`);
+                }
+                if (product.maxCurries && curryCount > product.maxCurries) {
+                    throw new Error(`${product.name} allows maximum ${product.maxCurries} curry/curries`);
+                }
+
+                // Validate add-on limits
+                if (product.minAddOns && addonCount < product.minAddOns) {
+                    throw new Error(`${product.name} requires at least ${product.minAddOns} add-on(s)`);
+                }
+                if (product.maxAddOns && addonCount > product.maxAddOns) {
+                    throw new Error(`${product.name} allows maximum ${product.maxAddOns} add-on(s)`);
+                }
+
+                // Process each customization
+                for (const customization of item.customizations) {
+                    let customizationData;
+
+                    if (customization.type === 'curry') {
+                        customizationData = await Curry.findById(customization.id);
+                        if (!customizationData) {
+                            throw new Error(`Curry not found: ${customization.id}`);
+                        }
+                        if (customizationData.available === false) {
+                            throw new Error(`Curry ${customizationData.name} is not available`);
+                        }
+                        itemPrice += customizationData.basePrice;
+                    } else if (customization.type === 'addon') {
+                        customizationData = await AddOn.findById(customization.id);
+                        if (!customizationData) {
+                            throw new Error(`Add-on not found: ${customization.id}`);
+                        }
+                        if (customizationData.available === false) {
+                            throw new Error(`Add-on ${customizationData.name} is not available`);
+                        }
+                        itemPrice += customizationData.basePrice;
+                    }
+
+                    processedCustomizations.push({
+                        type: customization.type,
+                        id: customization.id,
+                        name: customizationData.name,
+                        price: customizationData.basePrice
+                    });
+                }
+            }
+
+            const itemTotal = itemPrice * item.quantity;
+            totalAmount += itemTotal;
+
+            orderItems.push({
+                productId: product._id,
+                name: product.name,
+                category: product.category,
+                quantity: item.quantity,
+                unitPrice: itemPrice, // This now includes customization prices
+                totalPrice: itemTotal,
+                customizations: processedCustomizations, // Now stores detailed objects
+                notes: item.notes || ''
+            });
+        }
+
+        const tax = totalAmount * 0.1;
+        const finalAmount = totalAmount + tax;
+        const isFrequent = await this.checkFrequentCustomer(customerPhone, customerName);
+        const estimatedPrepTime = this.calculateEstimatedTime(orderItems);
+
+        const order = new Order({
+            orderId,
+            customerName: customerName.trim(),
+            customerPhone: customerPhone?.trim(),
+            customerEmail: customerEmail?.trim(),
+            items: orderItems,
+            totalAmount,
+            tax,
+            finalAmount,
+            priority: priority || 'normal',
+            orderType: orderType || 'takeaway',
+            tableNumber,
+            paymentMethod: paymentMethod || 'cash',
+            isFrequentCustomer: isFrequent,
+            estimatedPrepTime
+        });
+
+        await order.save();
+
+        if (customerPhone) {
+            await Customer.findOneAndUpdate(
+                { phone: customerPhone.trim() },
+                {
+                    $inc: {
+                        totalOrders: 1,
+                        monthlyOrders: 1,
+                        dailyOrders: 1,
+                        totalSpent: finalAmount
+                    },
+                    $set: {
+                        name: customerName.trim(),
+                        email: customerEmail?.trim(),
+                        lastOrderDate: new Date(),
+                        isFrequent
+                    }
+                },
+                { upsert: true, new: true }
+            );
+        }
+
+        return await Order.findOne({ orderId })
+            .populate('items.productId', 'name category preparationTime');
+    }
+
+    // Keep all your other existing methods unchanged...
     static createPaginationObject(page, limit, totalOrders) {
         const totalPages = Math.ceil(totalOrders / limit);
         const currentPage = Math.min(page, totalPages || 1);
@@ -159,83 +304,6 @@ class OrderService {
             .sort({ orderTime: -1 });
     }
 
-    static async createOrder(orderData) {
-        const { customerName, customerPhone, customerEmail, items, priority, orderType, tableNumber, paymentMethod } = orderData;
-
-        const orderId = this.generateOrderId();
-        let totalAmount = 0;
-        const orderItems = [];
-
-        for (let item of items) {
-            const product = await Product.findById(item.productId);
-            if (!product) {
-                throw new Error(`Product not found: ${item.productId}`);
-            }
-
-            const itemTotal = product.price * item.quantity;
-            totalAmount += itemTotal;
-
-            orderItems.push({
-                productId: product._id,
-                name: product.name,
-                category: product.category,
-                quantity: item.quantity,
-                unitPrice: product.price,
-                totalPrice: itemTotal,
-                customizations: item.customizations || [],
-                notes: item.notes || ''
-            });
-        }
-
-        const tax = totalAmount * 0.1;
-        const finalAmount = totalAmount + tax;
-        const isFrequent = await this.checkFrequentCustomer(customerPhone, customerName);
-        const estimatedPrepTime = this.calculateEstimatedTime(orderItems);
-
-        const order = new Order({
-            orderId,
-            customerName: customerName.trim(),
-            customerPhone: customerPhone?.trim(),
-            customerEmail: customerEmail?.trim(),
-            items: orderItems,
-            totalAmount,
-            tax,
-            finalAmount,
-            priority: priority || 'normal',
-            orderType: orderType || 'takeaway',
-            tableNumber,
-            paymentMethod: paymentMethod || 'cash',
-            isFrequentCustomer: isFrequent,
-            estimatedPrepTime
-        });
-
-        await order.save();
-
-        if (customerPhone) {
-            await Customer.findOneAndUpdate(
-                { phone: customerPhone.trim() },
-                {
-                    $inc: {
-                        totalOrders: 1,
-                        monthlyOrders: 1,
-                        dailyOrders: 1,
-                        totalSpent: finalAmount
-                    },
-                    $set: {
-                        name: customerName.trim(),
-                        email: customerEmail?.trim(),
-                        lastOrderDate: new Date(),
-                        isFrequent
-                    }
-                },
-                { upsert: true, new: true }
-            );
-        }
-
-        return await Order.findOne({ orderId })
-            .populate('items.productId', 'name category preparationTime');
-    }
-
     static async updateOrderStatus(orderId, status, completedBy) {
         const updateData = { status };
 
@@ -262,6 +330,7 @@ class OrderService {
         ).populate('items.productId', 'name category');
     }
 
+    // UPDATED updateOrder method to handle customizations
     static async updateOrder(orderId, updateData, editedBy) {
         const currentOrder = await Order.findOne({ orderId });
         if (!currentOrder) {
@@ -298,7 +367,42 @@ class OrderService {
                     throw new Error(`Product not found: ${item.productId}`);
                 }
 
-                const itemTotal = product.price * item.quantity;
+                // Start with base product price
+                let itemPrice = product.price;
+                const processedCustomizations = [];
+
+                // Process customizations if they exist
+                if (item.customizations && item.customizations.length > 0) {
+                    for (const customization of item.customizations) {
+                        let customizationData;
+
+                        if (customization.type === 'curry') {
+                            customizationData = await Curry.findById(customization.id);
+                            if (customizationData) {
+                                itemPrice += customizationData.basePrice;
+                                processedCustomizations.push({
+                                    type: customization.type,
+                                    id: customization.id,
+                                    name: customizationData.name,
+                                    price: customizationData.basePrice
+                                });
+                            }
+                        } else if (customization.type === 'addon') {
+                            customizationData = await AddOn.findById(customization.id);
+                            if (customizationData) {
+                                itemPrice += customizationData.basePrice;
+                                processedCustomizations.push({
+                                    type: customization.type,
+                                    id: customization.id,
+                                    name: customizationData.name,
+                                    price: customizationData.basePrice
+                                });
+                            }
+                        }
+                    }
+                }
+
+                const itemTotal = itemPrice * item.quantity;
                 totalAmount += itemTotal;
 
                 orderItems.push({
@@ -306,8 +410,9 @@ class OrderService {
                     name: product.name,
                     category: product.category,
                     quantity: item.quantity,
-                    unitPrice: product.price,
+                    unitPrice: itemPrice,
                     totalPrice: itemTotal,
+                    customizations: processedCustomizations,
                     notes: item.notes || ''
                 });
             }
@@ -347,6 +452,7 @@ class OrderService {
         ).populate('items.productId', 'name category preparationTime');
     }
 
+    // Keep all your other existing methods (addComplaint, addNote, etc.)...
     static async addComplaint(orderId, complaint) {
         const order = await Order.findOneAndUpdate(
             { orderId },
@@ -404,8 +510,6 @@ class OrderService {
             { new: true }
         ).populate('items.productId', 'name category');
     }
-
-    // New methods for enhanced pagination functionality
 
     static async bulkUpdateStatus(orderIds, newStatus, updatedBy) {
         const validStatuses = ['pending', 'preparing', 'ready', 'completed', 'cancelled'];

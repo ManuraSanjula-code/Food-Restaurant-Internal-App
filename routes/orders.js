@@ -1,6 +1,9 @@
 const express = require('express');
 const OrderService = require('../services/OrderService');
 const router = express.Router();
+const Product = require('../models/Product');
+const Curry = require('../models/Curry');
+const AddOn = require('../models/AddOn');
 
 router.get('/', async (req, res, next) => {
     try {
@@ -86,13 +89,16 @@ router.get('/edit/:orderId', async (req, res, next) => {
             return res.status(404).render('error', { message: 'Order not found' });
         }
 
-        const Product = require('../models/Product');
         const products = await Product.find({ available: true });
+        const curries = await Curry.find();
+        const addons = await AddOn.find();
 
         res.render('orders/edit', {
             title: 'Edit Order',
             order,
-            products
+            products,
+            curries,
+            addons
         });
     } catch (error) {
         next(error);

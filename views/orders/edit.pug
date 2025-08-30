@@ -60,21 +60,32 @@ block content
                                             .order-item.border.rounded.p-3.mb-3(data-index=index)
                                                 .d-flex.justify-content-between.align-items-start
                                                     .flex-grow-1
+                                                        // Product Selection
                                                         .row
                                                             .col-md-6
                                                                 .mb-3
-                                                                    label.form-label Product
-                                                                    select.form-select.product-select(name=`items[${index}][productId]`, required, onchange=`updateItemPrice(${index})`)
+                                                                    label.form-label Product *
+                                                                    select.form-select.product-select(name=`items[${index}][productId]`, required, onchange=`updateProductSelection(${index})`)
                                                                         each product in products
-                                                                            option(value=product._id, data-price=product.price, data-name=product.name, data-description=product.description, selected=product._id.toString() === item.productId._id.toString())= `${product.name} - $${product.price.toFixed(2)}`
+                                                                            option(value=product._id,
+                                                                                data-price=product.price,
+                                                                                data-name=product.name,
+                                                                                data-description=product.description,
+                                                                                data-min-curries=product.minCurries || 0,
+                                                                                data-max-curries=product.maxCurries || 0,
+                                                                                data-min-addons=product.minAddOns || 0,
+                                                                                data-max-addons=product.maxAddOns || 0,
+                                                                                selected=product._id.toString() === item.productId._id.toString())= `${product.name} - $${product.price.toFixed(2)}`
                                                             .col-md-3
                                                                 .mb-3
-                                                                    label.form-label Quantity
+                                                                    label.form-label Quantity *
                                                                     input.form-control.quantity-input(type="number", name=`items[${index}][quantity]`, value=item.quantity, min="1", required, onchange=`updateItemPrice(${index})`)
                                                             .col-md-3
                                                                 .mb-3
-                                                                    label.form-label Total Price
-                                                                    input.form-control.item-total(type="text", readonly, value=`${(item.unitPrice * item.quantity).toFixed(2)}`)
+                                                                    label.form-label Item Total
+                                                                    input.form-control.item-total(type="text", readonly, value=`$${(item.unitPrice * item.quantity).toFixed(2)}`)
+
+                                                        // Product Description
                                                         .row
                                                             .col-md-12
                                                                 .mb-3
@@ -83,11 +94,86 @@ block content
                                                                         each product in products
                                                                             if product._id.toString() === item.productId._id.toString()
                                                                                 = product.description || 'No description available'
+
+                                                        // Customizations Section
+                                                        .customizations-section(data-item-index=index)
+                                                            // Curries
+                                                            .row.mb-3
+                                                                .col-md-12
+                                                                    .curry-section
+                                                                        .d-flex.justify-content-between.align-items-center
+                                                                            label.form-label.fw-bold Curries
+                                                                            .curry-limits.text-muted.small
+                                                                                span.min-curry-limit Min: 0
+                                                                                span.mx-2 |
+                                                                                span.max-curry-limit Max: 0
+
+                                                                        .curry-selection.border.rounded.p-2.bg-light
+                                                                            .row
+                                                                                each curry in curries
+                                                                                    if curry.available
+                                                                                        .col-md-6.col-lg-4.mb-2
+                                                                                            .form-check.customization-option
+                                                                                                - var isSelected = item.customizations && item.customizations.find(c => c.type === 'curry' && c.id.toString() === curry._id.toString())
+                                                                                                input.form-check-input.curry-checkbox(
+                                                                                                    type="checkbox",
+                                                                                                    id=`curry_${index}_${curry._id}`,
+                                                                                                    data-curry-id=curry._id,
+                                                                                                    data-curry-name=curry.name,
+                                                                                                    data-curry-price=curry.basePrice,
+                                                                                                    data-item-index=index,
+                                                                                                    onchange=`updateCustomizations(${index}, 'curry')`,
+                                                                                                    checked=isSelected
+                                                                                                )
+                                                                                                label.form-check-label.small(for=`curry_${index}_${curry._id}`)
+                                                                                                    .d-flex.justify-content-between
+                                                                                                        span= curry.name
+                                                                                                        span.text-primary= `+$${curry.basePrice.toFixed(2)}`
+                                                                                                    if curry.spiceLevel
+                                                                                                        .text-muted.small= `(${curry.spiceLevel})`
+
+                                                            // Add-ons
+                                                            .row.mb-3
+                                                                .col-md-12
+                                                                    .addon-section
+                                                                        .d-flex.justify-content-between.align-items-center
+                                                                            label.form-label.fw-bold Add-ons
+                                                                            .addon-limits.text-muted.small
+                                                                                span.min-addon-limit Min: 0
+                                                                                span.mx-2 |
+                                                                                span.max-addon-limit Max: 0
+
+                                                                        .addon-selection.border.rounded.p-2.bg-light
+                                                                            .row
+                                                                                each addon in addons
+                                                                                    if addon.available
+                                                                                        .col-md-6.col-lg-4.mb-2
+                                                                                            .form-check.customization-option
+                                                                                                - var isSelected = item.customizations && item.customizations.find(c => c.type === 'addon' && c.id.toString() === addon._id.toString())
+                                                                                                input.form-check-input.addon-checkbox(
+                                                                                                    type="checkbox",
+                                                                                                    id=`addon_${index}_${addon._id}`,
+                                                                                                    data-addon-id=addon._id,
+                                                                                                    data-addon-name=addon.name,
+                                                                                                    data-addon-price=addon.basePrice,
+                                                                                                    data-item-index=index,
+                                                                                                    onchange=`updateCustomizations(${index}, 'addon')`,
+                                                                                                    checked=isSelected
+                                                                                                )
+                                                                                                label.form-check-label.small(for=`addon_${index}_${addon._id}`)
+                                                                                                    .d-flex.justify-content-between
+                                                                                                        span= addon.name
+                                                                                                        span.text-primary= `+$${addon.basePrice.toFixed(2)}`
+                                                                                                    if addon.category
+                                                                                                        .text-muted.small= `(${addon.category})`
+
+                                                        // Item Notes
                                                         .row
                                                             .col-md-12
                                                                 .mb-3
                                                                     label.form-label Item Notes (Optional)
                                                                     textarea.form-control(name=`items[${index}][notes]`, rows="2", placeholder="Special instructions for this item...")= item.notes || ''
+
                                                     button.btn.btn-sm.btn-danger.ms-2(type="button", onclick=`removeItem(${index})`)
                                                         i.fas.fa-trash
 
@@ -194,6 +280,7 @@ block content
                                                 br
                                                 small.text-muted= `${note.addedBy} - ${note.addedAt.toLocaleString()}`
 
+    // Add Product Modal
     .modal.fade#addProductModal(tabindex="-1", aria-labelledby="addProductModalLabel", aria-hidden="true")
         .modal-dialog.modal-lg
             .modal-content
@@ -227,6 +314,24 @@ block content
                                 .mb-3
                                     label.form-label Preparation Time (minutes)
                                     input.form-control(type="number", name="preparationTime", value="10", min="1")
+                        .row
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Min Curries
+                                    input.form-control(type="number", name="minCurries", value="0", min="0")
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Max Curries
+                                    input.form-control(type="number", name="maxCurries", value="0", min="0")
+                        .row
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Min Add-ons
+                                    input.form-control(type="number", name="minAddOns", value="0", min="0")
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Max Add-ons
+                                    input.form-control(type="number", name="maxAddOns", value="0", min="0")
                         .mb-3
                             label.form-label Description
                             textarea.form-control(name="description", rows="3", placeholder="Product description...")
@@ -243,22 +348,241 @@ block content
     script.
         let itemIndex = #{order.items.length};
         const products = !{JSON.stringify(products)};
+        const curries = !{JSON.stringify(curries)};
+        const addons = !{JSON.stringify(addons)};
         const orderId = '#{order.orderId}';
+
+        function updateProductSelection(index) {
+            const productSelect = document.querySelector(`select[name="items[${index}][productId]"]`);
+            const selectedOption = productSelect.selectedOptions[0];
+            const descriptionElement = document.querySelector(`.order-item[data-index="${index}"] .product-description`);
+            const customizationsSection = document.querySelector(`.customizations-section[data-item-index="${index}"]`);
+
+            // Update product description
+            const description = selectedOption.getAttribute('data-description') || 'No description available';
+            descriptionElement.textContent = description;
+
+            // Update curry and add-on limits
+            const minCurries = parseInt(selectedOption.getAttribute('data-min-curries')) || 0;
+            const maxCurries = parseInt(selectedOption.getAttribute('data-max-curries')) || 0;
+            const minAddons = parseInt(selectedOption.getAttribute('data-min-addons')) || 0;
+            const maxAddons = parseInt(selectedOption.getAttribute('data-max-addons')) || 0;
+
+            // Update limit displays
+            customizationsSection.querySelector('.min-curry-limit').textContent = `Min: ${minCurries}`;
+            customizationsSection.querySelector('.max-curry-limit').textContent = `Max: ${maxCurries}`;
+            customizationsSection.querySelector('.min-addon-limit').textContent = `Min: ${minAddons}`;
+            customizationsSection.querySelector('.max-addon-limit').textContent = `Max: ${maxAddons}`;
+
+            // Store limits on the customization section
+            customizationsSection.setAttribute('data-min-curries', minCurries);
+            customizationsSection.setAttribute('data-max-curries', maxCurries);
+            customizationsSection.setAttribute('data-min-addons', minAddons);
+            customizationsSection.setAttribute('data-max-addons', maxAddons);
+
+            // Clear existing customizations if limits don't allow them
+            const curryCheckboxes = customizationsSection.querySelectorAll('.curry-checkbox:checked');
+            const addonCheckboxes = customizationsSection.querySelectorAll('.addon-checkbox:checked');
+
+            if (curryCheckboxes.length > maxCurries && maxCurries > 0) {
+                curryCheckboxes.forEach((checkbox, i) => {
+                    if (i >= maxCurries) checkbox.checked = false;
+                });
+            }
+
+            if (addonCheckboxes.length > maxAddons && maxAddons > 0) {
+                addonCheckboxes.forEach((checkbox, i) => {
+                    if (i >= maxAddons) checkbox.checked = false;
+                });
+            }
+
+            updateItemPrice(index);
+        }
+
+        function updateCustomizations(index, type) {
+            const customizationsSection = document.querySelector(`.customizations-section[data-item-index="${index}"]`);
+            const minCurries = parseInt(customizationsSection.getAttribute('data-min-curries')) || 0;
+            const maxCurries = parseInt(customizationsSection.getAttribute('data-max-curries')) || 0;
+            const minAddons = parseInt(customizationsSection.getAttribute('data-min-addons')) || 0;
+            const maxAddons = parseInt(customizationsSection.getAttribute('data-max-addons')) || 0;
+
+            if (type === 'curry') {
+                const checkedCurries = customizationsSection.querySelectorAll('.curry-checkbox:checked');
+
+                // Check max limit only if maxCurries > 0 (0 means unlimited)
+                if (maxCurries > 0 && checkedCurries.length > maxCurries) {
+                    event.target.checked = false;
+                    alert(`This product allows maximum ${maxCurries} ${maxCurries === 1 ? 'curry' : 'curries'}. You have already selected the maximum allowed.`);
+                    return;
+                }
+
+                // Provide feedback for unlimited products
+                if (maxCurries === 0 && minCurries > 0) {
+                    // Product requires at least X curries but has no maximum limit
+                    const currentCount = checkedCurries.length;
+                    if (currentCount < minCurries) {
+                        showCustomizationFeedback(customizationsSection, 'curry', `Select at least ${minCurries - currentCount} more ${(minCurries - currentCount) === 1 ? 'curry' : 'curries'} (required: ${minCurries}, unlimited max)`);
+                    } else {
+                        showCustomizationFeedback(customizationsSection, 'curry', `✓ Minimum requirement met. You can add more curries (no limit)`);
+                    }
+                }
+            } else if (type === 'addon') {
+                const checkedAddons = customizationsSection.querySelectorAll('.addon-checkbox:checked');
+
+                // Check max limit only if maxAddons > 0 (0 means unlimited)
+                if (maxAddons > 0 && checkedAddons.length > maxAddons) {
+                    event.target.checked = false;
+                    alert(`This product allows maximum ${maxAddons} add-on${maxAddons === 1 ? '' : 's'}. You have already selected the maximum allowed.`);
+                    return;
+                }
+
+                // Provide feedback for unlimited products
+                if (maxAddons === 0 && minAddons > 0) {
+                    // Product requires at least X add-ons but has no maximum limit
+                    const currentCount = checkedAddons.length;
+                    if (currentCount < minAddons) {
+                        showCustomizationFeedback(customizationsSection, 'addon', `Select at least ${minAddons - currentCount} more add-on${(minAddons - currentCount) === 1 ? '' : 's'} (required: ${minAddons}, unlimited max)`);
+                    } else {
+                        showCustomizationFeedback(customizationsSection, 'addon', `✓ Minimum requirement met. You can add more add-ons (no limit)`);
+                    }
+                }
+            }
+
+            updateCustomizationStatus(index);
+            updateItemPrice(index);
+        }
+
+        function showCustomizationFeedback(customizationsSection, type, message) {
+            // Remove existing feedback
+            const existingFeedback = customizationsSection.querySelector(`.${type}-feedback`);
+            if (existingFeedback) {
+                existingFeedback.remove();
+            }
+
+            // Add new feedback
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = `${type}-feedback alert alert-info alert-sm p-1 mt-1 small`;
+            feedbackDiv.textContent = message;
+
+            const section = customizationsSection.querySelector(`.${type}-section`);
+            section.appendChild(feedbackDiv);
+
+            // Auto-remove feedback after 3 seconds for success messages
+            if (message.includes('✓')) {
+                setTimeout(() => {
+                    if (feedbackDiv.parentNode) {
+                        feedbackDiv.remove();
+                    }
+                }, 3000);
+            }
+        }
+
+        function updateCustomizationStatus(index) {
+            const customizationsSection = document.querySelector(`.customizations-section[data-item-index="${index}"]`);
+            const minCurries = parseInt(customizationsSection.getAttribute('data-min-curries')) || 0;
+            const maxCurries = parseInt(customizationsSection.getAttribute('data-max-curries')) || 0;
+            const minAddons = parseInt(customizationsSection.getAttribute('data-min-addons')) || 0;
+            const maxAddons = parseInt(customizationsSection.getAttribute('data-max-addons')) || 0;
+
+            const checkedCurries = customizationsSection.querySelectorAll('.curry-checkbox:checked').length;
+            const checkedAddons = customizationsSection.querySelectorAll('.addon-checkbox:checked').length;
+
+            // Update curry status
+            const curryLimitsDisplay = customizationsSection.querySelector('.curry-limits');
+            let curryStatus = '';
+            if (minCurries > 0 && maxCurries > 0) {
+                curryStatus = `Min: ${minCurries} | Max: ${maxCurries} | Selected: ${checkedCurries}`;
+            } else if (minCurries > 0 && maxCurries === 0) {
+                curryStatus = `Min: ${minCurries} | Max: Unlimited | Selected: ${checkedCurries}`;
+            } else if (minCurries === 0 && maxCurries > 0) {
+                curryStatus = `Min: 0 (Optional) | Max: ${maxCurries} | Selected: ${checkedCurries}`;
+            } else {
+                curryStatus = `Optional | Unlimited | Selected: ${checkedCurries}`;
+            }
+            curryLimitsDisplay.innerHTML = curryStatus;
+
+            // Update add-on status
+            const addonLimitsDisplay = customizationsSection.querySelector('.addon-limits');
+            let addonStatus = '';
+            if (minAddons > 0 && maxAddons > 0) {
+                addonStatus = `Min: ${minAddons} | Max: ${maxAddons} | Selected: ${checkedAddons}`;
+            } else if (minAddons > 0 && maxAddons === 0) {
+                addonStatus = `Min: ${minAddons} | Max: Unlimited | Selected: ${checkedAddons}`;
+            } else if (minAddons === 0 && maxAddons > 0) {
+                addonStatus = `Min: 0 (Optional) | Max: ${maxAddons} | Selected: ${checkedAddons}`;
+            } else {
+                addonStatus = `Optional | Unlimited | Selected: ${checkedAddons}`;
+            }
+            addonLimitsDisplay.innerHTML = addonStatus;
+
+            // Color coding for validation status
+            if (minCurries > 0 && checkedCurries < minCurries) {
+                curryLimitsDisplay.className = 'curry-limits text-danger small fw-bold';
+            } else if (checkedCurries >= minCurries) {
+                curryLimitsDisplay.className = 'curry-limits text-success small fw-bold';
+            } else {
+                curryLimitsDisplay.className = 'curry-limits text-muted small';
+            }
+
+            if (minAddons > 0 && checkedAddons < minAddons) {
+                addonLimitsDisplay.className = 'addon-limits text-danger small fw-bold';
+            } else if (checkedAddons >= minAddons) {
+                addonLimitsDisplay.className = 'addon-limits text-success small fw-bold';
+            } else {
+                addonLimitsDisplay.className = 'addon-limits text-muted small';
+            }
+        }
+
+        function validateCustomizations(index) {
+            const customizationsSection = document.querySelector(`.customizations-section[data-item-index="${index}"]`);
+            const minCurries = parseInt(customizationsSection.getAttribute('data-min-curries')) || 0;
+            const minAddons = parseInt(customizationsSection.getAttribute('data-min-addons')) || 0;
+
+            const checkedCurries = customizationsSection.querySelectorAll('.curry-checkbox:checked').length;
+            const checkedAddons = customizationsSection.querySelectorAll('.addon-checkbox:checked').length;
+
+            const errors = [];
+
+            if (minCurries > 0 && checkedCurries < minCurries) {
+                errors.push(`Item ${index + 1}: Minimum ${minCurries} ${minCurries === 1 ? 'curry is' : 'curries are'} required.`);
+            }
+
+            if (minAddons > 0 && checkedAddons < minAddons) {
+                errors.push(`Item ${index + 1}: Minimum ${minAddons} add-on${minAddons === 1 ? ' is' : 's are'} required.`);
+            }
+
+            return errors;
+        }
 
         function updateItemPrice(index) {
             const productSelect = document.querySelector(`select[name="items[${index}][productId]"]`);
             const quantityInput = document.querySelector(`input[name="items[${index}][quantity]"]`);
             const totalInput = document.querySelector(`.order-item[data-index="${index}"] .item-total`);
-            const descriptionElement = document.querySelector(`.order-item[data-index="${index}"] .product-description`);
+            const customizationsSection = document.querySelector(`.customizations-section[data-item-index="${index}"]`);
 
             const selectedOption = productSelect.selectedOptions[0];
-            const price = parseFloat(selectedOption.getAttribute('data-price'));
-            const description = selectedOption.getAttribute('data-description') || 'No description available';
+            const basePrice = parseFloat(selectedOption.getAttribute('data-price')) || 0;
             const quantity = parseInt(quantityInput.value) || 1;
-            const total = price * quantity;
 
-            totalInput.value = `${total.toFixed(2)}`;
-            descriptionElement.textContent = description;
+            let customizationPrice = 0;
+
+            // Calculate curry prices
+            const checkedCurries = customizationsSection.querySelectorAll('.curry-checkbox:checked');
+            checkedCurries.forEach(checkbox => {
+                customizationPrice += parseFloat(checkbox.getAttribute('data-curry-price')) || 0;
+            });
+
+            // Calculate add-on prices
+            const checkedAddons = customizationsSection.querySelectorAll('.addon-checkbox:checked');
+            checkedAddons.forEach(checkbox => {
+                customizationPrice += parseFloat(checkbox.getAttribute('data-addon-price')) || 0;
+            });
+
+            const unitPrice = basePrice + customizationPrice;
+            const total = unitPrice * quantity;
+
+            totalInput.value = `$${total.toFixed(2)}`;
+
             updateOrderSummary();
         }
 
@@ -267,7 +591,6 @@ block content
 
             document.querySelectorAll('.order-item').forEach(item => {
                 const totalInput = item.querySelector('.item-total');
-                // Remove any commas and dollar signs before parsing
                 const totalValue = parseFloat(totalInput.value.replace('$', '').replace(/,/g, ''));
                 subtotal += isNaN(totalValue) ? 0 : totalValue;
             });
@@ -286,28 +609,78 @@ block content
             newItem.className = 'order-item border rounded p-3 mb-3';
             newItem.setAttribute('data-index', itemIndex);
 
+            const curryOptions = curries.filter(c => c.available).map(curry =>
+                `<div class="col-md-6 col-lg-4 mb-2">
+                    <div class="form-check customization-option">
+                        <input class="form-check-input curry-checkbox" type="checkbox"
+                            id="curry_${itemIndex}_${curry._id}"
+                            data-curry-id="${curry._id}"
+                            data-curry-name="${curry.name}"
+                            data-curry-price="${curry.basePrice}"
+                            data-item-index="${itemIndex}"
+                            onchange="updateCustomizations(${itemIndex}, 'curry')">
+                        <label class="form-check-label small" for="curry_${itemIndex}_${curry._id}">
+                            <div class="d-flex justify-content-between">
+                                <span>${curry.name}</span>
+                                <span class="text-primary">+$${curry.basePrice.toFixed(2)}</span>
+                            </div>
+                            ${curry.spiceLevel ? `<div class="text-muted small">(${curry.spiceLevel})</div>` : ''}
+                        </label>
+                    </div>
+                </div>`
+            ).join('');
+
+            const addonOptions = addons.filter(a => a.available).map(addon =>
+                `<div class="col-md-6 col-lg-4 mb-2">
+                    <div class="form-check customization-option">
+                        <input class="form-check-input addon-checkbox" type="checkbox"
+                            id="addon_${itemIndex}_${addon._id}"
+                            data-addon-id="${addon._id}"
+                            data-addon-name="${addon.name}"
+                            data-addon-price="${addon.basePrice}"
+                            data-item-index="${itemIndex}"
+                            onchange="updateCustomizations(${itemIndex}, 'addon')">
+                        <label class="form-check-label small" for="addon_${itemIndex}_${addon._id}">
+                            <div class="d-flex justify-content-between">
+                                <span>${addon.name}</span>
+                                <span class="text-primary">+$${addon.basePrice.toFixed(2)}</span>
+                            </div>
+                            ${addon.category ? `<div class="text-muted small">(${addon.category})</div>` : ''}
+                        </label>
+                    </div>
+                </div>`
+            ).join('');
+
             newItem.innerHTML = `
                 <div class="d-flex justify-content-between align-items-start">
                     <div class="flex-grow-1">
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="mb-3">
-                                    <label class="form-label">Product</label>
-                                    <select class="form-select product-select" name="items[${itemIndex}][productId]" required onchange="updateItemPrice(${itemIndex})">
+                                    <label class="form-label">Product *</label>
+                                    <select class="form-select product-select" name="items[${itemIndex}][productId]" required onchange="updateProductSelection(${itemIndex})">
                                         <option value="">Select a product...</option>
-                                        ${products.map(product => `<option value="${product._id}" data-price="${product.price}" data-name="${product.name}" data-description="${product.description || 'No description available'}">${product.name} - $${product.price.toFixed(2)}</option>`).join('')}
+                                        ${products.map(product => `<option value="${product._id}"
+                                            data-price="${product.price}"
+                                            data-name="${product.name}"
+                                            data-description="${product.description || 'No description available'}"
+                                            data-min-curries="${product.minCurries || 0}"
+                                            data-max-curries="${product.maxCurries || 0}"
+                                            data-min-addons="${product.minAddOns || 0}"
+                                            data-max-addons="${product.maxAddOns || 0}"
+                                            >${product.name} - $${product.price.toFixed(2)}</option>`).join('')}
                                     </select>
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="mb-3">
-                                    <label class="form-label">Quantity</label>
+                                    <label class="form-label">Quantity *</label>
                                     <input class="form-control quantity-input" type="number" name="items[${itemIndex}][quantity]" value="1" min="1" required onchange="updateItemPrice(${itemIndex})">
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="mb-3">
-                                    <label class="form-label">Total Price</label>
+                                    <label class="form-label">Item Total</label>
                                     <input class="form-control item-total" type="text" readonly value="$0.00">
                                 </div>
                             </div>
@@ -320,10 +693,51 @@ block content
                                 </div>
                             </div>
                         </div>
+
+                        <div class="customizations-section" data-item-index="${itemIndex}">
+                            <!-- Curries -->
+                            <div class="row mb-3">
+                                <div class="col-md-12">
+                                    <div class="curry-section">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <label class="form-label fw-bold">Curries</label>
+                                            <div class="curry-limits text-muted small">
+                                                Select product first
+                                            </div>
+                                        </div>
+                                        <div class="curry-selection border rounded p-2 bg-light">
+                                            <div class="row">
+                                                ${curryOptions}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Add-ons -->
+                            <div class="row mb-3">
+                                <div class="col-md-12">
+                                    <div class="addon-section">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <label class="form-label fw-bold">Add-ons</label>
+                                            <div class="addon-limits text-muted small">
+                                                Select product first
+                                            </div>
+                                        </div>
+                                        <div class="addon-selection border rounded p-2 bg-light">
+                                            <div class="row">
+                                                ${addonOptions}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="row">
                             <div class="col-md-12">
                                 <div class="mb-3">
-                                    <label class="form-label">Notes (Optional)</label>
+                                    <label class="form-label">Item Notes (Optional)</label>
                                     <textarea class="form-control" name="items[${itemIndex}][notes]" rows="2" placeholder="Special instructions..."></textarea>
                                 </div>
                             </div>
@@ -358,6 +772,10 @@ block content
                 price: parseFloat(formData.get('price')),
                 category: formData.get('category'),
                 preparationTime: parseInt(formData.get('preparationTime')) || 10,
+                minCurries: parseInt(formData.get('minCurries')) || 0,
+                maxCurries: parseInt(formData.get('maxCurries')) || 0,
+                minAddOns: parseInt(formData.get('minAddOns')) || 0,
+                maxAddOns: parseInt(formData.get('maxAddOns')) || 0,
                 description: formData.get('description'),
                 ingredients: formData.get('ingredients') ? formData.get('ingredients').split(',').map(i => i.trim()) : [],
                 available: formData.get('available') === 'on'
@@ -377,7 +795,6 @@ block content
                     alert('Product added successfully!');
                     $('#addProductModal').modal('hide');
                     this.reset();
-
                     location.reload();
                 } else {
                     const error = await response.json();
@@ -390,6 +807,18 @@ block content
 
         document.getElementById('editOrderForm').addEventListener('submit', async function(e) {
             e.preventDefault();
+
+            // Validate all customizations before submitting
+            let validationErrors = [];
+            document.querySelectorAll('.order-item').forEach((item, index) => {
+                const errors = validateCustomizations(index);
+                validationErrors = validationErrors.concat(errors);
+            });
+
+            if (validationErrors.length > 0) {
+                alert('Please fix the following issues before saving:\n\n' + validationErrors.join('\n'));
+                return;
+            }
 
             const submitBtn = document.getElementById('submitBtn');
             const originalText = submitBtn.innerHTML;
@@ -417,6 +846,7 @@ block content
                 data.noteAddedBy = noteAddedBy;
             }
 
+            // Process items with customizations
             const itemIndexes = new Set();
             for (let [key, value] of formData.entries()) {
                 const itemMatch = key.match(/items\[(\d+)\]\[(\w+)\]/);
@@ -426,16 +856,43 @@ block content
                     itemIndexes.add(index);
 
                     if (!data.items[index]) {
-                        data.items[index] = {};
+                        data.items[index] = { customizations: [] };
                     }
                     data.items[index][field] = value;
                 }
             }
 
+            // Add customizations for each item
+            itemIndexes.forEach(index => {
+                const customizationsSection = document.querySelector(`.customizations-section[data-item-index="${index}"]`);
+
+                // Add selected curries
+                const checkedCurries = customizationsSection.querySelectorAll('.curry-checkbox:checked');
+                checkedCurries.forEach(checkbox => {
+                    data.items[index].customizations.push({
+                        type: 'curry',
+                        id: checkbox.getAttribute('data-curry-id'),
+                        name: checkbox.getAttribute('data-curry-name'),
+                        price: parseFloat(checkbox.getAttribute('data-curry-price'))
+                    });
+                });
+
+                // Add selected add-ons
+                const checkedAddons = customizationsSection.querySelectorAll('.addon-checkbox:checked');
+                checkedAddons.forEach(checkbox => {
+                    data.items[index].customizations.push({
+                        type: 'addon',
+                        id: checkbox.getAttribute('data-addon-id'),
+                        name: checkbox.getAttribute('data-addon-name'),
+                        price: parseFloat(checkbox.getAttribute('data-addon-price'))
+                    });
+                });
+            });
+
             data.items = data.items.filter(item => item && item.productId && item.quantity);
 
             try {
-                const response = await fetch(`/api/orders/${orderId}`, {
+                const response = await fetch(`/orders/${orderId}`, {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json',
@@ -470,6 +927,7 @@ block content
 
         document.addEventListener('DOMContentLoaded', function() {
             document.querySelectorAll('.order-item').forEach((item, index) => {
+                updateProductSelection(index);
                 updateItemPrice(index);
             });
         });

@@ -15,6 +15,8 @@ const productRoutes = require('./routes/products');
 const monitorRoutes = require('./routes/monitors');
 const customerRoutes = require('./routes/customers');
 const viewRoutes = require('./routes/views');
+const curryRoutes = require('./routes/curry');
+const addOnRoutes = require('./routes/addon');
 
 const app = express();
 const server = http.createServer(app);
@@ -39,6 +41,8 @@ app.use('/orders', orderRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/monitors', monitorRoutes);
 app.use('/customers', customerRoutes);
+app.use('/api/curries', curryRoutes);
+app.use('/api/addons', addOnRoutes);
 
 app.use(errorHandler);
 

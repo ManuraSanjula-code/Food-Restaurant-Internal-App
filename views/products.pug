@@ -1,57 +1,135 @@
 extends layout
 
 block content
-    .row
-        .col-md-8
-            .d-flex.justify-content-between.align-items-center.mb-4
-                h2 Product Management
-                button.btn.btn-primary#addProductBtn(data-bs-toggle='modal', data-bs-target='#productModal')
-                    i.fas.fa-plus.me-2
-                    | Add New Product
+    .container-fluid
+        .row
+            .col-md-12
+                .d-flex.justify-content-between.align-items-center.mb-4
+                    h2 Menu Management
+                    .btn-group
+                        button.btn.btn-primary#addProductBtn(data-bs-toggle='modal', data-bs-target='#productModal')
+                            i.fas.fa-plus.me-2
+                            | Add Product
+                        button.btn.btn-success#addCurryBtn(data-bs-toggle='modal', data-bs-target='#curryModal')
+                            i.fas.fa-plus.me-2
+                            | Add Curry
+                        button.btn.btn-info#addAddOnBtn(data-bs-toggle='modal', data-bs-target='#addOnModal')
+                            i.fas.fa-plus.me-2
+                            | Add Add-on
 
-            .row.mb-3
-                .col-md-4
-                    select#categoryFilter.form-select
-                        option(value='') All Categories
-                        option(value='main') Main Course
-                        option(value='drinks') Drinks
-                        option(value='desserts') Desserts
-                        option(value='sides') Sides
-                        option(value='appetizers') Appetizers
-                        option(value='combos') Combos
-                .col-md-4
-                    select#availabilityFilter.form-select
-                        option(value='') All Status
-                        option(value='true') Available
-                        option(value='false') Unavailable
-                .col-md-4
-                    .input-group
-                        input#searchProducts.form-control(type='text', placeholder='Search products...')
-                        span.input-group-text
-                            i.fas.fa-search
+                ul.nav.nav-tabs#managementTabs(role='tablist')
+                    li.nav-item
+                        a.nav-link.active#products-tab(data-bs-toggle='tab', href='#products', role='tab') Products
+                    li.nav-item
+                        a.nav-link#curries-tab(data-bs-toggle='tab', href='#curries', role='tab') Curries
+                    li.nav-item
+                        a.nav-link#addons-tab(data-bs-toggle='tab', href='#addons', role='tab') Add-ons
 
-            #productsContainer
+                .tab-content#managementTabsContent
+                    // Products Tab
+                    .tab-pane.fade.show.active#products(role='tabpanel')
+                        .row.mb-3.mt-3
+                            .col-md-3
+                                select#productCategoryFilter.form-select
+                                    option(value='') All Categories
+                                    option(value='main') Main Course
+                                    option(value='drinks') Drinks
+                                    option(value='desserts') Desserts
+                                    option(value='sides') Sides
+                                    option(value='appetizers') Appetizers
+                                    option(value='combos') Combos
+                            .col-md-3
+                                select#productAvailabilityFilter.form-select
+                                    option(value='') All Status
+                                    option(value='true') Available
+                                    option(value='false') Unavailable
+                            .col-md-3
+                                .input-group
+                                    input#productSearch.form-control(type='text', placeholder='Search products...')
+                                    span.input-group-text
+                                        i.fas.fa-search
+                            .col-md-3
+                                select#productPageSize.form-select
+                                    option(value='5') 5 per page
+                                    option(value='10', selected) 10 per page
+                                    option(value='20') 20 per page
+                                    option(value='50') 50 per page
 
-            #paginationContainer.d-flex.justify-content-center.mt-4
+                        #productsContainer
+                        #productPaginationContainer.d-flex.justify-content-center.mt-4
 
-        .col-md-4
-            .card
-                .card-header
-                    h5 Quick Stats
-                .card-body
-                    .row.text-center
-                        .col-6
-                            h4#totalProducts 0
-                            small.text-muted Total Products
-                        .col-6
-                            h4#activeProducts 0
-                            small.text-muted Active
-                    hr
-                    .row.text-center.mt-3
-                        .col-12
-                            h6 By Category
-                            #categoryStats
+                    // Curries Tab
+                    .tab-pane.fade#curries(role='tabpanel')
+                        .row.mb-3.mt-3
+                            .col-md-3
+                                select#curryTypeFilter.form-select
+                                    option(value='') All Types
+                                    option(value='red') Red
+                                    option(value='green') Green
+                                    option(value='yellow') Yellow
+                                    option(value='massaman') Massaman
+                                    option(value='panang') Panang
+                                    option(value='other') Other
+                            .col-md-3
+                                select#currySpiceFilter.form-select
+                                    option(value='') All Spice Levels
+                                    option(value='mild') Mild
+                                    option(value='medium') Medium
+                                    option(value='hot') Hot
+                                    option(value='extra-hot') Extra Hot
+                            .col-md-3
+                                select#curryAvailabilityFilter.form-select
+                                    option(value='') All Status
+                                    option(value='true') Available
+                                    option(value='false') Unavailable
+                            .col-md-3
+                                .input-group
+                                    input#currySearch.form-control(type='text', placeholder='Search curries...')
+                                    span.input-group-text
+                                        i.fas.fa-search
+                            .col-md-3.mt-2
+                                select#curryPageSize.form-select
+                                    option(value='5') 5 per page
+                                    option(value='10', selected) 10 per page
+                                    option(value='20') 20 per page
+                                    option(value='50') 50 per page
 
+                        #curriesContainer
+                        #curryPaginationContainer.d-flex.justify-content-center.mt-4
+
+                    // Add-ons Tab
+                    .tab-pane.fade#addons(role='tabpanel')
+                        .row.mb-3.mt-3
+                            .col-md-3
+                                select#addOnCategoryFilter.form-select
+                                    option(value='') All Categories
+                                    option(value='topping') Topping
+                                    option(value='sauce') Sauce
+                                    option(value='side') Side
+                                    option(value='protein') Protein
+                                    option(value='vegetable') Vegetable
+                                    option(value='other') Other
+                            .col-md-3
+                                select#addOnAvailabilityFilter.form-select
+                                    option(value='') All Status
+                                    option(value='true') Available
+                                    option(value='false') Unavailable
+                            .col-md-3
+                                .input-group
+                                    input#addOnSearch.form-control(type='text', placeholder='Search add-ons...')
+                                    span.input-group-text
+                                        i.fas.fa-search
+                            .col-md-3
+                                select#addOnPageSize.form-select
+                                    option(value='5') 5 per page
+                                    option(value='10', selected) 10 per page
+                                    option(value='20') 20 per page
+                                    option(value='50') 50 per page
+
+                        #addOnsContainer
+                        #addOnPaginationContainer.d-flex.justify-content-center.mt-4
+
+    // Product Modal
     .modal.fade#productModal(tabindex='-1')
         .modal-dialog.modal-lg
             .modal-content
@@ -110,6 +188,26 @@ block content
                             label.form-label Allergens (comma separated)
                             input#allergens.form-control(type='text', placeholder='gluten, dairy, nuts')
 
+                        .row
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Minimum Curries
+                                    input#minCurries.form-control(type='number', min='0', value='0')
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Maximum Curries
+                                    input#maxCurries.form-control(type='number', min='0', value='0')
+
+                        .row
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Minimum Add-ons
+                                    input#minAddOns.form-control(type='number', min='0', value='0')
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Maximum Add-ons
+                                    input#maxAddOns.form-control(type='number', min='0', value='0')
+
                         .form-check.mb-3
                             input#available.form-check-input(type='checkbox', checked)
                             label.form-check-label(for='available') Available for ordering
@@ -118,6 +216,136 @@ block content
                     button.btn.btn-secondary(type='button', data-bs-dismiss='modal') Cancel
                     button.btn.btn-primary#saveProduct(type='button') Save Product
 
+    // Curry Modal
+    .modal.fade#curryModal(tabindex='-1')
+        .modal-dialog.modal-lg
+            .modal-content
+                .modal-header
+                    h5.modal-title#curryModalTitle Add Curry
+                    button.btn-close(type='button', data-bs-dismiss='modal')
+                .modal-body
+                    form#curryForm
+                        input#curryId(type='hidden')
+                        .row
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Curry Name *
+                                    input#curryName.form-control(type='text', required)
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Type *
+                                    select#curryType.form-select(required)
+                                        option(value='') Select Type
+                                        option(value='red') Red
+                                        option(value='green') Green
+                                        option(value='yellow') Yellow
+                                        option(value='massaman') Massaman
+                                        option(value='panang') Panang
+                                        option(value='other') Other
+
+                        .row
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Base Price ($) *
+                                    input#curryBasePrice.form-control(type='number', step='0.01', min='0', required)
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Spice Level
+                                    select#currySpiceLevel.form-select
+                                        option(value='mild') Mild
+                                        option(value='medium', selected) Medium
+                                        option(value='hot') Hot
+                                        option(value='extra-hot') Extra Hot
+
+                        .mb-3
+                            label.form-label Description
+                            textarea#curryDescription.form-control(rows='3')
+
+                        .row
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Image URL
+                                    input#curryImageUrl.form-control(type='url')
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Calories
+                                    input#curryCalories.form-control(type='number', min='0')
+
+                        .mb-3
+                            label.form-label Ingredients (comma separated)
+                            input#curryIngredients.form-control(type='text', placeholder='coconut milk, spices, herbs')
+
+                        .mb-3
+                            label.form-label Allergens (comma separated)
+                            input#curryAllergens.form-control(type='text', placeholder='gluten, dairy, nuts')
+
+                        .form-check.mb-3
+                            input#curryAvailable.form-check-input(type='checkbox', checked)
+                            label.form-check-label(for='curryAvailable') Available for ordering
+
+                .modal-footer
+                    button.btn.btn-secondary(type='button', data-bs-dismiss='modal') Cancel
+                    button.btn.btn-primary#saveCurry(type='button') Save Curry
+
+    // Add-on Modal
+    .modal.fade#addOnModal(tabindex='-1')
+        .modal-dialog.modal-lg
+            .modal-content
+                .modal-header
+                    h5.modal-title#addOnModalTitle Add Add-on
+                    button.btn-close(type='button', data-bs-dismiss='modal')
+                .modal-body
+                    form#addOnForm
+                        input#addOnId(type='hidden')
+                        .row
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Add-on Name *
+                                    input#addOnName.form-control(type='text', required)
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Category *
+                                    select#addOnCategory.form-select(required)
+                                        option(value='') Select Category
+                                        option(value='topping') Topping
+                                        option(value='sauce') Sauce
+                                        option(value='side') Side
+                                        option(value='protein') Protein
+                                        option(value='vegetable') Vegetable
+                                        option(value='other') Other
+
+                        .row
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Base Price ($) *
+                                    input#addOnBasePrice.form-control(type='number', step='0.01', min='0', required)
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Max Quantity
+                                    input#addOnMaxQuantity.form-control(type='number', min='1', value='1')
+
+                        .mb-3
+                            label.form-label Description
+                            textarea#addOnDescription.form-control(rows='3')
+
+                        .row
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Image URL
+                                    input#addOnImageUrl.form-control(type='url')
+                            .col-md-6
+                                .mb-3
+                                    label.form-label Calories
+                                    input#addOnCalories.form-control(type='number', min='0')
+
+                        .form-check.mb-3
+                            input#addOnAvailable.form-check-input(type='checkbox', checked)
+                            label.form-check-label(for='addOnAvailable') Available for ordering
+
+                .modal-footer
+                    button.btn.btn-secondary(type='button', data-bs-dismiss='modal') Cancel
+                    button.btn.btn-primary#saveAddOn(type='button') Save Add-on
+
     #alertContainer.position-fixed.top-0.end-0.p-3(style='z-index: 1050;')
 
     script.
@@ -125,7 +353,7 @@ block content
         if (typeof io !== 'undefined') {
             socket = io();
             socket.on('productUpdate', function(data) {
-                loadProducts(currentPage, currentFilter);
+                loadProducts(currentProductPage, currentProductFilter);
                 if (data.type === 'created') {
                     showAlert('Product added successfully!', 'success');
                 } else if (data.type === 'updated') {
@@ -134,26 +362,66 @@ block content
                     showAlert('Product deleted successfully!', 'success');
                 }
             });
+
+            socket.on('curryUpdate', function(data) {
+                loadCurries(currentCurryPage, currentCurryFilter);
+                if (data.type === 'created') {
+                    showAlert('Curry added successfully!', 'success');
+                } else if (data.type === 'updated') {
+                    showAlert('Curry updated successfully!', 'success');
+                } else if (data.type === 'deleted') {
+                    showAlert('Curry deleted successfully!', 'success');
+                }
+            });
+
+            socket.on('addOnUpdate', function(data) {
+                loadAddOns(currentAddOnPage, currentAddOnFilter);
+                if (data.type === 'created') {
+                    showAlert('Add-on added successfully!', 'success');
+                } else if (data.type === 'updated') {
+                    showAlert('Add-on updated successfully!', 'success');
+                } else if (data.type === 'deleted') {
+                    showAlert('Add-on deleted successfully!', 'success');
+                }
+            });
         } else {
             console.warn('Socket.IO not available');
             socket = { emit: function() {}, on: function() {} }; // Mock socket
         }
 
+        // Product variables
         let products = [];
-        let currentPage = 1;
-        let totalPages = 1;
-        let totalItems = 0;
-        let limit = 10;
-        let currentFilter = {};
+        let currentProductPage = 1;
+        let totalProductPages = 1;
+        let totalProductItems = 0;
+        let productLimit = 10;
+        let currentProductFilter = {};
 
+        // Curry variables
+        let curries = [];
+        let currentCurryPage = 1;
+        let totalCurryPages = 1;
+        let totalCurryItems = 0;
+        let curryLimit = 10;
+        let currentCurryFilter = {};
+
+        // Add-on variables
+        let addOns = [];
+        let currentAddOnPage = 1;
+        let totalAddOnPages = 1;
+        let totalAddOnItems = 0;
+        let addOnLimit = 10;
+        let currentAddOnFilter = {};
+
+        // Product functions
         async function loadProducts(page = 1, filter = {}) {
             try {
-                currentPage = page;
-                currentFilter = filter;
+                currentProductPage = page;
+                currentProductFilter = filter;
 
                 const params = new URLSearchParams({
                     page: page,
-                    limit: limit,
+                    limit: productLimit,
                     ...filter
                 });
 
@@ -161,13 +429,14 @@ block content
                 if (!response.ok) throw new Error('Failed to load products');
 
                 const result = await response.json();
-                products = result.products;
-                totalPages = result.pagination.total;
-                totalItems = result.pagination.totalItems;
+
+                // Your backend returns { products, pagination }
+                products = result.products || [];
+                totalProductPages = result.pagination.totalPages;
+                totalProductItems = result.pagination.total;
 
                 displayProducts(products);
-                updateStats();
-                renderPagination();
+                renderProductPagination();
 
             } catch (error) {
                 console.error('Error loading products:', error);
@@ -233,7 +502,7 @@ block content
                                             <i class="fas fa-edit"></i>
                                         </button>
                                         <button class="btn btn-sm ${product.available ? 'btn-outline-warning' : 'btn-outline-success'}"
-                                                onclick="toggleAvailability('${product._id}')"
+                                                onclick="toggleProductAvailability('${product._id}')"
                                                 title="${product.available ? 'Mark Unavailable' : 'Mark Available'}">
                                             <i class="fas ${product.available ? 'fa-eye-slash' : 'fa-eye'}"></i>
                                         </button>
@@ -249,10 +518,10 @@ block content
             `).join('');
         }
 
-        function renderPagination() {
-            const container = document.getElementById('paginationContainer');
+        function renderProductPagination() {
+            const container = document.getElementById('productPaginationContainer');
 
-            if (totalPages <= 1) {
+            if (totalProductPages <= 1) {
                 container.innerHTML = '';
                 return;
             }
@@ -263,16 +532,16 @@ block content
             `;
 
             paginationHTML += `
-                <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
-                    <button class="page-link" onclick="loadProducts(${currentPage - 1}, currentFilter)" ${currentPage === 1 ? 'disabled' : ''}>
+                <li class="page-item ${currentProductPage === 1 ? 'disabled' : ''}">
+                    <button class="page-link" onclick="loadProducts(${currentProductPage - 1}, currentProductFilter)" ${currentProductPage === 1 ? 'disabled' : ''}>
                         <i class="fas fa-chevron-left"></i>
                     </button>
                 </li>
             `;
 
             const maxVisiblePages = 5;
-            let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
-            let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+            let startPage = Math.max(1, currentProductPage - Math.floor(maxVisiblePages / 2));
+            let endPage = Math.min(totalProductPages, startPage + maxVisiblePages - 1);
 
             if (endPage - startPage + 1 < maxVisiblePages) {
                 startPage = Math.max(1, endPage - maxVisiblePages + 1);
@@ -280,15 +549,15 @@ block content
 
             for (let i = startPage; i <= endPage; i++) {
                 paginationHTML += `
-                    <li class="page-item ${i === currentPage ? 'active' : ''}">
-                        <button class="page-link" onclick="loadProducts(${i}, currentFilter)">${i}</button>
+                    <li class="page-item ${i === currentProductPage ? 'active' : ''}">
+                        <button class="page-link" onclick="loadProducts(${i}, currentProductFilter)">${i}</button>
                     </li>
                 `;
             }
 
             paginationHTML += `
-                <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
-                    <button class="page-link" onclick="loadProducts(${currentPage + 1}, currentFilter)" ${currentPage === totalPages ? 'disabled' : ''}>
+                <li class="page-item ${currentProductPage === totalProductPages ? 'disabled' : ''}">
+                    <button class="page-link" onclick="loadProducts(${currentProductPage + 1}, currentProductFilter)" ${currentProductPage === totalProductPages ? 'disabled' : ''}>
                         <i class="fas fa-chevron-right"></i>
                     </button>
                 </li>
@@ -302,8 +571,8 @@ block content
             paginationHTML += `
                 <div class="ms-3 d-flex align-items-center">
                     <small class="text-muted">
-                        Showing ${((currentPage - 1) * limit) + 1} to ${Math.min(currentPage * limit, totalItems)}
-                        of ${totalItems} products
+                        Showing ${((currentProductPage - 1) * productLimit) + 1} to ${Math.min(currentProductPage * productLimit, totalProductItems)}
+                        of ${totalProductItems} products
                     </small>
                 </div>
             `;
@@ -311,46 +580,335 @@ block content
             container.innerHTML = paginationHTML;
         }
 
-        function updateStats() {
-            const totalProducts = totalItems;
-            const activeProducts = products.filter(p => p.available).length;
+        // Curry functions
+        async function loadCurries(page = 1, filter = {}) {
+            try {
+                currentCurryPage = page;
+                currentCurryFilter = filter;
 
-            document.getElementById('totalProducts').textContent = totalProducts;
-            document.getElementById('activeProducts').textContent = activeProducts;
+                const params = new URLSearchParams({
+                    page: page,
+                    limit: curryLimit,
+                    ...filter
+                });
 
-            const categoryStats = {};
-            products.forEach(p => {
-                categoryStats[p.category] = (categoryStats[p.category] || 0) + 1;
-            });
+                const response = await fetch(`/api/curries?${params}`);
+                if (!response.ok) throw new Error('Failed to load curries');
 
-            const categoryStatsHtml = Object.entries(categoryStats)
-                .map(([category, count]) => `
-                    <div class="d-flex justify-content-between">
-                        <small class="text-capitalize">${category}:</small>
-                        <small><strong>${count}</strong></small>
+                const result = await response.json();
+
+                // Your backend returns { curries, pagination } not { data: { curries, pagination } }
+                curries = result.curries || [];
+                totalCurryPages = result.pagination.totalPages;
+                totalCurryItems = result.pagination.total;
+
+                displayCurries(curries);
+                renderCurryPagination();
+
+            } catch (error) {
+                console.error('Error loading curries:', error);
+                showAlert('Error loading curries: ' + error.message, 'danger');
+            }
+        }
+
+        function displayCurries(curriesToShow) {
+            const container = document.getElementById('curriesContainer');
+
+            if (curriesToShow.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-5">
+                        <i class="fas fa-mortar-pestle fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No curries found</p>
+                        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#curryModal">
+                            <i class="fas fa-plus me-2"></i>Add Your First Curry
+                        </button>
                     </div>
-                `).join('');
+                `;
+                return;
+            }
 
-            document.getElementById('categoryStats').innerHTML = categoryStatsHtml;
+            container.innerHTML = curriesToShow.map(curry => `
+                <div class="card mb-3 curry-item ${!curry.available ? 'opacity-75' : ''}">
+                    <div class="row g-0">
+                        <div class="col-md-3">
+                            ${curry.imageUrl ?
+                `<img src="${curry.imageUrl}" class="img-fluid rounded-start h-100" style="object-fit: cover; min-height: 150px;" alt="${curry.name}">` :
+                `<div class="d-flex align-items-center justify-content-center h-100 bg-light rounded-start" style="min-height: 150px;">
+                                    <i class="fas fa-mortar-pestle fa-3x text-muted"></i>
+                                </div>`
+            }
+                        </div>
+                        <div class="col-md-9">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <h5 class="card-title">
+                                            ${curry.name}
+                                            ${!curry.available ? '<span class="badge bg-secondary ms-2">Unavailable</span>' : '<span class="badge bg-success ms-2">Available</span>'}
+                                        </h5>
+                                        <p class="card-text text-muted">${curry.description || 'No description available'}</p>
+                                        <div class="d-flex flex-wrap gap-2 mb-2">
+                                            <span class="badge bg-primary text-capitalize">${curry.curryType}</span>
+                                            <span class="badge bg-success">$${curry.basePrice.toFixed(2)}</span>
+                                            <span class="badge bg-info text-capitalize">${curry.spiceLevel}</span>
+                                            ${curry.calories ? `<span class="badge bg-warning">${curry.calories} cal</span>` : ''}
+                                        </div>
+                                        ${curry.ingredients && curry.ingredients.length > 0 ?
+                `<small class="text-muted d-block"><strong>Ingredients:</strong> ${curry.ingredients.join(', ')}</small>` : ''
+            }
+                                        ${curry.allergens && curry.allergens.length > 0 ?
+                `<small class="text-danger d-block"><i class="fas fa-exclamation-triangle me-1"></i><strong>Allergens:</strong> ${curry.allergens.join(', ')}</small>` : ''
+            }
+                                        <small class="text-muted d-block mt-2">
+                                            <i class="fas fa-clock me-1"></i>Added: ${new Date(curry.createdAt).toLocaleDateString()}
+                                            ${curry.updatedAt !== curry.createdAt ? ` | Updated: ${new Date(curry.updatedAt).toLocaleDateString()}` : ''}
+                                        </small>
+                                    </div>
+                                    <div class="btn-group-vertical ms-3">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="editCurry('${curry._id}')" title="Edit Curry">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn btn-sm ${curry.available ? 'btn-outline-warning' : 'btn-outline-success'}"
+                                                onclick="toggleCurryAvailability('${curry._id}')"
+                                                title="${curry.available ? 'Mark Unavailable' : 'Mark Available'}">
+                                            <i class="fas ${curry.available ? 'fa-eye-slash' : 'fa-eye'}"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteCurry('${curry._id}')" title="Delete Curry">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
         }
 
-        document.getElementById('categoryFilter').addEventListener('change', applyFilters);
-        document.getElementById('availabilityFilter').addEventListener('change', applyFilters);
-        document.getElementById('searchProducts').addEventListener('input', debounce(applyFilters, 300));
+        function renderCurryPagination() {
+            const container = document.getElementById('curryPaginationContainer');
 
-        function applyFilters() {
-            const category = document.getElementById('categoryFilter').value;
-            const available = document.getElementById('availabilityFilter').value;
-            const search = document.getElementById('searchProducts').value.trim();
+            if (totalCurryPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
 
-            const filter = {};
-            if (category) filter.category = category;
-            if (available !== '') filter.available = available;
-            if (search) filter.search = search;
+            let paginationHTML = `
+                <nav aria-label="Curry pagination">
+                    <ul class="pagination">
+            `;
 
-            loadProducts(1, filter);
+            paginationHTML += `
+                <li class="page-item ${currentCurryPage === 1 ? 'disabled' : ''}">
+                    <button class="page-link" onclick="loadCurries(${currentCurryPage - 1}, currentCurryFilter)" ${currentCurryPage === 1 ? 'disabled' : ''}>
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                </li>
+            `;
+
+            const maxVisiblePages = 5;
+            let startPage = Math.max(1, currentCurryPage - Math.floor(maxVisiblePages / 2));
+            let endPage = Math.min(totalCurryPages, startPage + maxVisiblePages - 1);
+
+            if (endPage - startPage + 1 < maxVisiblePages) {
+                startPage = Math.max(1, endPage - maxVisiblePages + 1);
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                paginationHTML += `
+                    <li class="page-item ${i === currentCurryPage ? 'active' : ''}">
+                        <button class="page-link" onclick="loadCurries(${i}, currentCurryFilter)">${i}</button>
+                    </li>
+                `;
+            }
+
+            paginationHTML += `
+                <li class="page-item ${currentCurryPage === totalCurryPages ? 'disabled' : ''}">
+                    <button class="page-link" onclick="loadCurries(${currentCurryPage + 1}, currentCurryFilter)" ${currentCurryPage === totalCurryPages ? 'disabled' : ''}>
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </li>
+            `;
+
+            paginationHTML += `
+                    </ul>
+                </nav>
+            `;
+
+            paginationHTML += `
+                <div class="ms-3 d-flex align-items-center">
+                    <small class="text-muted">
+                        Showing ${((currentCurryPage - 1) * curryLimit) + 1} to ${Math.min(currentCurryPage * curryLimit, totalCurryItems)}
+                        of ${totalCurryItems} curries
+                    </small>
+                </div>
+            `;
+
+            container.innerHTML = paginationHTML;
         }
 
+        // Add-on functions
+        async function loadAddOns(page = 1, filter = {}) {
+            try {
+                currentAddOnPage = page;
+                currentAddOnFilter = filter;
+
+                const params = new URLSearchParams({
+                    page: page,
+                    limit: addOnLimit,
+                    ...filter
+                });
+
+                const response = await fetch(`/api/addons?${params}`);
+                if (!response.ok) throw new Error('Failed to load add-ons');
+
+                const result = await response.json();
+
+                // Your backend returns { addOns, pagination } not { data: { addOns, pagination } }
+                addOns = result.addOns || [];
+                totalAddOnPages = result.pagination.totalPages;
+                totalAddOnItems = result.pagination.total;
+
+                displayAddOns(addOns);
+                renderAddOnPagination();
+
+            } catch (error) {
+                console.error('Error loading add-ons:', error);
+                showAlert('Error loading add-ons: ' + error.message, 'danger');
+            }
+        }
+
+        function displayAddOns(addOnsToShow) {
+            const container = document.getElementById('addOnsContainer');
+
+            if (addOnsToShow.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-5">
+                        <i class="fas fa-plus-circle fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No add-ons found</p>
+                        <button class="btn btn-info" data-bs-toggle="modal" data-bs-target="#addOnModal">
+                            <i class="fas fa-plus me-2"></i>Add Your First Add-on
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = addOnsToShow.map(addOn => `
+                <div class="card mb-3 addon-item ${!addOn.available ? 'opacity-75' : ''}">
+                    <div class="row g-0">
+                        <div class="col-md-3">
+                            ${addOn.imageUrl ?
+                `<img src="${addOn.imageUrl}" class="img-fluid rounded-start h-100" style="object-fit: cover; min-height: 150px;" alt="${addOn.name}">` :
+                `<div class="d-flex align-items-center justify-content-center h-100 bg-light rounded-start" style="min-height: 150px;">
+                                    <i class="fas fa-plus-circle fa-3x text-muted"></i>
+                                </div>`
+            }
+                        </div>
+                        <div class="col-md-9">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <h5 class="card-title">
+                                            ${addOn.name}
+                                            ${!addOn.available ? '<span class="badge bg-secondary ms-2">Unavailable</span>' : '<span class="badge bg-success ms-2">Available</span>'}
+                                        </h5>
+                                        <p class="card-text text-muted">${addOn.description || 'No description available'}</p>
+                                        <div class="d-flex flex-wrap gap-2 mb-2">
+                                            <span class="badge bg-primary text-capitalize">${addOn.category}</span>
+                                            <span class="badge bg-success">$${addOn.basePrice.toFixed(2)}</span>
+                                            <span class="badge bg-info">Max: ${addOn.maxQuantity}</span>
+                                            ${addOn.calories ? `<span class="badge bg-warning">${addOn.calories} cal</span>` : ''}
+                                        </div>
+                                        <small class="text-muted d-block mt-2">
+                                            <i class="fas fa-clock me-1"></i>Added: ${new Date(addOn.createdAt).toLocaleDateString()}
+                                            ${addOn.updatedAt !== addOn.createdAt ? ` | Updated: ${new Date(addOn.updatedAt).toLocaleDateString()}` : ''}
+                                        </small>
+                                    </div>
+                                    <div class="btn-group-vertical ms-3">
+                                        <button class="btn btn-sm btn-outline-primary" onclick="editAddOn('${addOn._id}')" title="Edit Add-on">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn btn-sm ${addOn.available ? 'btn-outline-warning' : 'btn-outline-success'}"
+                                                onclick="toggleAddOnAvailability('${addOn._id}')"
+                                                title="${addOn.available ? 'Mark Unavailable' : 'Mark Available'}">
+                                            <i class="fas ${addOn.available ? 'fa-eye-slash' : 'fa-eye'}"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" onclick="deleteAddOn('${addOn._id}')" title="Delete Add-on">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderAddOnPagination() {
+            const container = document.getElementById('addOnPaginationContainer');
+
+            if (totalAddOnPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let paginationHTML = `
+                <nav aria-label="Add-on pagination">
+                    <ul class="pagination">
+            `;
+
+            paginationHTML += `
+                <li class="page-item ${currentAddOnPage === 1 ? 'disabled' : ''}">
+                    <button class="page-link" onclick="loadAddOns(${currentAddOnPage - 1}, currentAddOnFilter)" ${currentAddOnPage === 1 ? 'disabled' : ''}>
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                </li>
+            `;
+
+            const maxVisiblePages = 5;
+            let startPage = Math.max(1, currentAddOnPage - Math.floor(maxVisiblePages / 2));
+            let endPage = Math.min(totalAddOnPages, startPage + maxVisiblePages - 1);
+
+            if (endPage - startPage + 1 < maxVisiblePages) {
+                startPage = Math.max(1, endPage - maxVisiblePages + 1);
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                paginationHTML += `
+                    <li class="page-item ${i === currentAddOnPage ? 'active' : ''}">
+                        <button class="page-link" onclick="loadAddOns(${i}, currentAddOnFilter)">${i}</button>
+                    </li>
+                `;
+            }
+
+            paginationHTML += `
+                <li class="page-item ${currentAddOnPage === totalAddOnPages ? 'disabled' : ''}">
+                    <button class="page-link" onclick="loadAddOns(${currentAddOnPage + 1}, currentAddOnFilter)" ${currentAddOnPage === totalAddOnPages ? 'disabled' : ''}>
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </li>
+            `;
+
+            paginationHTML += `
+                    </ul>
+                </nav>
+            `;
+
+            paginationHTML += `
+                <div class="ms-3 d-flex align-items-center">
+                    <small class="text-muted">
+                        Showing ${((currentAddOnPage - 1) * addOnLimit) + 1} to ${Math.min(currentAddOnPage * addOnLimit, totalAddOnItems)}
+                        of ${totalAddOnItems} add-ons
+                    </small>
+                </div>
+            `;
+
+            container.innerHTML = paginationHTML;
+        }
+
+        // Filter functions
         function debounce(func, wait) {
             let timeout;
             return function executedFunction(...args) {
@@ -363,6 +921,76 @@ block content
             };
         }
 
+        // Product event listeners
+        document.getElementById('productCategoryFilter').addEventListener('change', applyProductFilters);
+        document.getElementById('productAvailabilityFilter').addEventListener('change', applyProductFilters);
+        document.getElementById('productSearch').addEventListener('input', debounce(applyProductFilters, 300));
+        document.getElementById('productPageSize').addEventListener('change', function() {
+            productLimit = parseInt(this.value);
+            loadProducts(1, currentProductFilter);
+        });
+
+        function applyProductFilters() {
+            const category = document.getElementById('productCategoryFilter').value;
+            const available = document.getElementById('productAvailabilityFilter').value;
+            const search = document.getElementById('productSearch').value.trim();
+
+            const filter = {};
+            if (category) filter.category = category;
+            if (available !== '') filter.available = available;
+            if (search) filter.search = search;
+
+            loadProducts(1, filter);
+        }
+
+        // Curry event listeners
+        document.getElementById('curryTypeFilter').addEventListener('change', applyCurryFilters);
+        document.getElementById('currySpiceFilter').addEventListener('change', applyCurryFilters);
+        document.getElementById('curryAvailabilityFilter').addEventListener('change', applyCurryFilters);
+        document.getElementById('currySearch').addEventListener('input', debounce(applyCurryFilters, 300));
+        document.getElementById('curryPageSize').addEventListener('change', function() {
+            curryLimit = parseInt(this.value);
+            loadCurries(1, currentCurryFilter);
+        });
+
+        function applyCurryFilters() {
+            const curryType = document.getElementById('curryTypeFilter').value;
+            const spiceLevel = document.getElementById('currySpiceFilter').value;
+            const available = document.getElementById('curryAvailabilityFilter').value;
+            const search = document.getElementById('currySearch').value.trim();
+
+            const filter = {};
+            if (curryType) filter.curryType = curryType;
+            if (spiceLevel) filter.spiceLevel = spiceLevel;
+            if (available !== '') filter.available = available;
+            if (search) filter.search = search;
+
+            loadCurries(1, filter);
+        }
+
+        // Add-on event listeners
+        document.getElementById('addOnCategoryFilter').addEventListener('change', applyAddOnFilters);
+        document.getElementById('addOnAvailabilityFilter').addEventListener('change', applyAddOnFilters);
+        document.getElementById('addOnSearch').addEventListener('input', debounce(applyAddOnFilters, 300));
+        document.getElementById('addOnPageSize').addEventListener('change', function() {
+            addOnLimit = parseInt(this.value);
+            loadAddOns(1, currentAddOnFilter);
+        });
+
+        function applyAddOnFilters() {
+            const category = document.getElementById('addOnCategoryFilter').value;
+            const available = document.getElementById('addOnAvailabilityFilter').value;
+            const search = document.getElementById('addOnSearch').value.trim();
+
+            const filter = {};
+            if (category) filter.category = category;
+            if (available !== '') filter.available = available;
+            if (search) filter.search = search;
+
+            loadAddOns(1, filter);
+        }
+
+        // Modal handlers
         document.getElementById('addProductBtn').addEventListener('click', () => {
             document.getElementById('productModalTitle').textContent = 'Add New Product';
             document.getElementById('productForm').reset();
@@ -370,6 +998,21 @@ block content
             document.getElementById('available').checked = true;
         });
 
+        document.getElementById('addCurryBtn').addEventListener('click', () => {
+            document.getElementById('curryModalTitle').textContent = 'Add New Curry';
+            document.getElementById('curryForm').reset();
+            document.getElementById('curryId').value = '';
+            document.getElementById('curryAvailable').checked = true;
+        });
+
+        document.getElementById('addAddOnBtn').addEventListener('click', () => {
+            document.getElementById('addOnModalTitle').textContent = 'Add New Add-on';
+            document.getElementById('addOnForm').reset();
+            document.getElementById('addOnId').value = '';
+            document.getElementById('addOnAvailable').checked = true;
+        });
+
+        // Edit functions
         async function editProduct(productId) {
             const product = products.find(p => p._id === productId);
             if (!product) return;
@@ -387,33 +1030,53 @@ block content
             document.getElementById('allergens').value = product.allergens ? product.allergens.join(', ') : '';
             document.getElementById('available').checked = product.available;
 
+            document.getElementById('minCurries').value = product.minCurries || 0;
+            document.getElementById('maxCurries').value = product.maxCurries || 0;
+            document.getElementById('minAddOns').value = product.minAddOns || 0;
+            document.getElementById('maxAddOns').value = product.maxAddOns || 0;
+
             new bootstrap.Modal(document.getElementById('productModal')).show();
         }
 
-        async function toggleAvailability(productId) {
-            const product = products.find(p => p._id === productId);
-            if (!product) return;
+        async function editCurry(curryId) {
+            const curry = curries.find(c => c._id === curryId);
+            if (!curry) return;
 
-            try {
-                const response = await fetch(`/api/products/${productId}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ available: !product.available })
-                });
+            document.getElementById('curryModalTitle').textContent = 'Edit Curry';
+            document.getElementById('curryId').value = curry._id;
+            document.getElementById('curryName').value = curry.name;
+            document.getElementById('curryType').value = curry.curryType;
+            document.getElementById('curryBasePrice').value = curry.basePrice;
+            document.getElementById('currySpiceLevel').value = curry.spiceLevel;
+            document.getElementById('curryDescription').value = curry.description || '';
+            document.getElementById('curryImageUrl').value = curry.imageUrl || '';
+            document.getElementById('curryCalories').value = curry.calories || '';
+            document.getElementById('curryIngredients').value = curry.ingredients ? curry.ingredients.join(', ') : '';
+            document.getElementById('curryAllergens').value = curry.allergens ? curry.allergens.join(', ') : '';
+            document.getElementById('curryAvailable').checked = curry.available;
 
-                const result = await response.json();
-                if (result.success) {
-                    loadProducts(currentPage, currentFilter);
-                    showAlert(`Product ${!product.available ? 'enabled' : 'disabled'} successfully!`, 'success');
-                } else {
-                    showAlert('Error updating product: ' + result.error, 'danger');
-                }
-            } catch (error) {
-                showAlert('Error: ' + error.message, 'danger');
-            }
+            new bootstrap.Modal(document.getElementById('curryModal')).show();
         }
 
-        // Save product
+        async function editAddOn(addOnId) {
+            const addOn = addOns.find(a => a._id === addOnId);
+            if (!addOn) return;
+
+            document.getElementById('addOnModalTitle').textContent = 'Edit Add-on';
+            document.getElementById('addOnId').value = addOn._id;
+            document.getElementById('addOnName').value = addOn.name;
+            document.getElementById('addOnCategory').value = addOn.category;
+            document.getElementById('addOnBasePrice').value = addOn.basePrice;
+            document.getElementById('addOnMaxQuantity').value = addOn.maxQuantity;
+            document.getElementById('addOnDescription').value = addOn.description || '';
+            document.getElementById('addOnImageUrl').value = addOn.imageUrl || '';
+            document.getElementById('addOnCalories').value = addOn.calories || '';
+            document.getElementById('addOnAvailable').checked = addOn.available;
+
+            new bootstrap.Modal(document.getElementById('addOnModal')).show();
+        }
+
+        // Save functions
         document.getElementById('saveProduct').addEventListener('click', async () => {
             const form = document.getElementById('productForm');
             if (!form.checkValidity()) {
@@ -433,6 +1096,10 @@ block content
                     document.getElementById('ingredients').value.split(',').map(s => s.trim()).filter(s => s) : [],
                 allergens: document.getElementById('allergens').value ?
                     document.getElementById('allergens').value.split(',').map(s => s.trim()).filter(s => s) : [],
+                minCurries: parseInt(document.getElementById('minCurries').value) || 0,
+                maxCurries: parseInt(document.getElementById('maxCurries').value) || 0,
+                minAddOns: parseInt(document.getElementById('minAddOns').value) || 0,
+                maxAddOns: parseInt(document.getElementById('maxAddOns').value) || 0,
                 available: document.getElementById('available').checked
             };
 
@@ -448,18 +1115,177 @@ block content
                 });
 
                 const result = await response.json();
-                if (result.success) {
+                if (response.ok) {
                     bootstrap.Modal.getInstance(document.getElementById('productModal')).hide();
-                    loadProducts(currentPage, currentFilter);
+                    loadProducts(currentProductPage, currentProductFilter);
                     showAlert(productId ? 'Product updated successfully!' : 'Product added successfully!', 'success');
                 } else {
-                    showAlert('Error saving product: ' + result.error, 'danger');
+                    showAlert('Error saving product: ' + (result.error || result.message), 'danger');
                 }
             } catch (error) {
                 showAlert('Error: ' + error.message, 'danger');
             }
         });
 
+        document.getElementById('saveCurry').addEventListener('click', async () => {
+            const form = document.getElementById('curryForm');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const curryData = {
+                name: document.getElementById('curryName').value.trim(),
+                curryType: document.getElementById('curryType').value,
+                basePrice: parseFloat(document.getElementById('curryBasePrice').value),
+                spiceLevel: document.getElementById('currySpiceLevel').value,
+                description: document.getElementById('curryDescription').value.trim(),
+                imageUrl: document.getElementById('curryImageUrl').value.trim(),
+                calories: parseInt(document.getElementById('curryCalories').value) || undefined,
+                ingredients: document.getElementById('curryIngredients').value ?
+                    document.getElementById('curryIngredients').value.split(',').map(s => s.trim()).filter(s => s) : [],
+                allergens: document.getElementById('curryAllergens').value ?
+                    document.getElementById('curryAllergens').value.split(',').map(s => s.trim()).filter(s => s) : [],
+                available: document.getElementById('curryAvailable').checked
+            };
+
+            const curryId = document.getElementById('curryId').value;
+            const url = curryId ? `/api/curries/${curryId}` : '/api/curries';
+            const method = curryId ? 'PUT' : 'POST';
+
+            try {
+                const response = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(curryData)
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    bootstrap.Modal.getInstance(document.getElementById('curryModal')).hide();
+                    loadCurries(currentCurryPage, currentCurryFilter);
+                    showAlert(curryId ? 'Curry updated successfully!' : 'Curry added successfully!', 'success');
+                } else {
+                    showAlert('Error saving curry: ' + (result.error || result.message), 'danger');
+                }
+            } catch (error) {
+                showAlert('Error: ' + error.message, 'danger');
+            }
+        });
+
+        document.getElementById('saveAddOn').addEventListener('click', async () => {
+            const form = document.getElementById('addOnForm');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const addOnData = {
+                name: document.getElementById('addOnName').value.trim(),
+                category: document.getElementById('addOnCategory').value,
+                basePrice: parseFloat(document.getElementById('addOnBasePrice').value),
+                maxQuantity: parseInt(document.getElementById('addOnMaxQuantity').value) || 1,
+                description: document.getElementById('addOnDescription').value.trim(),
+                imageUrl: document.getElementById('addOnImageUrl').value.trim(),
+                calories: parseInt(document.getElementById('addOnCalories').value) || undefined,
+                available: document.getElementById('addOnAvailable').checked
+            };
+
+            const addOnId = document.getElementById('addOnId').value;
+            const url = addOnId ? `/api/addons/${addOnId}` : '/api/addons';
+            const method = addOnId ? 'PUT' : 'POST';
+
+            try {
+                const response = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(addOnData)
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    bootstrap.Modal.getInstance(document.getElementById('addOnModal')).hide();
+                    loadAddOns(currentAddOnPage, currentAddOnFilter);
+                    showAlert(addOnId ? 'Add-on updated successfully!' : 'Add-on added successfully!', 'success');
+                } else {
+                    showAlert('Error saving add-on: ' + (result.error || result.message), 'danger');
+                }
+            } catch (error) {
+                showAlert('Error: ' + error.message, 'danger');
+            }
+        });
+
+        // Toggle availability functions
+        async function toggleProductAvailability(productId) {
+            const product = products.find(p => p._id === productId);
+            if (!product) return;
+
+            try {
+                const response = await fetch(`/api/products/${productId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ available: !product.available })
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    loadProducts(currentProductPage, currentProductFilter);
+                    showAlert(`Product ${!product.available ? 'enabled' : 'disabled'} successfully!`, 'success');
+                } else {
+                    showAlert('Error updating product: ' + (result.error || result.message), 'danger');
+                }
+            } catch (error) {
+                showAlert('Error: ' + error.message, 'danger');
+            }
+        }
+
+        async function toggleCurryAvailability(curryId) {
+            const curry = curries.find(c => c._id === curryId);
+            if (!curry) return;
+
+            try {
+                const response = await fetch(`/api/curries/${curryId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ available: !curry.available })
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    loadCurries(currentCurryPage, currentCurryFilter);
+                    showAlert(`Curry ${!curry.available ? 'enabled' : 'disabled'} successfully!`, 'success');
+                } else {
+                    showAlert('Error updating curry: ' + (result.error || result.message), 'danger');
+                }
+            } catch (error) {
+                showAlert('Error: ' + error.message, 'danger');
+            }
+        }
+
+        async function toggleAddOnAvailability(addOnId) {
+            const addOn = addOns.find(a => a._id === addOnId);
+            if (!addOn) return;
+
+            try {
+                const response = await fetch(`/api/addons/${addOnId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ available: !addOn.available })
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    loadAddOns(currentAddOnPage, currentAddOnFilter);
+                    showAlert(`Add-on ${!addOn.available ? 'enabled' : 'disabled'} successfully!`, 'success');
+                } else {
+                    showAlert('Error updating add-on: ' + (result.error || result.message), 'danger');
+                }
+            } catch (error) {
+                showAlert('Error: ' + error.message, 'danger');
+            }
+        }
+
+        // Delete functions
         async function deleteProduct(productId) {
             const product = products.find(p => p._id === productId);
             if (!product) return;
@@ -472,11 +1298,57 @@ block content
                 });
 
                 const result = await response.json();
-                if (result.success) {
-                    loadProducts(currentPage, currentFilter);
+                if (response.ok) {
+                    loadProducts(currentProductPage, currentProductFilter);
                     showAlert('Product deleted successfully!', 'success');
                 } else {
-                    showAlert('Error deleting product: ' + result.error, 'danger');
+                    showAlert('Error deleting product: ' + (result.error || result.message), 'danger');
+                }
+            } catch (error) {
+                showAlert('Error: ' + error.message, 'danger');
+            }
+        }
+
+        async function deleteCurry(curryId) {
+            const curry = curries.find(c => c._id === curryId);
+            if (!curry) return;
+
+            if (!confirm(`Are you sure you want to delete "${curry.name}"? This action cannot be undone.`)) return;
+
+            try {
+                const response = await fetch(`/api/curries/${curryId}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    loadCurries(currentCurryPage, currentCurryFilter);
+                    showAlert('Curry deleted successfully!', 'success');
+                } else {
+                    showAlert('Error deleting curry: ' + (result.error || result.message), 'danger');
+                }
+            } catch (error) {
+                showAlert('Error: ' + error.message, 'danger');
+            }
+        }
+
+        async function deleteAddOn(addOnId) {
+            const addOn = addOns.find(a => a._id === addOnId);
+            if (!addOn) return;
+
+            if (!confirm(`Are you sure you want to delete "${addOn.name}"? This action cannot be undone.`)) return;
+
+            try {
+                const response = await fetch(`/api/addons/${addOnId}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    loadAddOns(currentAddOnPage, currentAddOnFilter);
+                    showAlert('Add-on deleted successfully!', 'success');
+                } else {
+                    showAlert('Error deleting add-on: ' + (result.error || result.message), 'danger');
                 }
             } catch (error) {
                 showAlert('Error: ' + error.message, 'danger');
@@ -506,4 +1378,6 @@ block content
 
         document.addEventListener('DOMContentLoaded', function() {
             loadProducts(1);
+            loadCurries(1);
+            loadAddOns(1);
         });
